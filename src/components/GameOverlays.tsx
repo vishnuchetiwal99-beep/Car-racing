@@ -449,8 +449,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <p className="mt-1 text-xs text-slate-400">
             Play Half Screen (3D road above, touch pad below) or rotate horizontally (Aada).
           </p>
-          <div className="mt-2.5 grid grid-cols-3 gap-2">
-            {LAYOUT_OPTIONS.map((opt) => {
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
+            {LAYOUT_OPTIONS.filter((opt) => opt.id !== 'half-screen').map((opt) => {
               const active = screenLayout === opt.id;
               return (
                 <button
@@ -463,9 +463,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       : 'border-white/12 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
                   }`}
                 >
-                  {opt.id === 'half-screen' && (
-                    <Rows2 className={`h-4 w-4 ${active ? 'text-amber-400' : 'text-slate-400'}`} />
-                  )}
                   {opt.id === 'landscape' && (
                     <Smartphone
                       className={`h-4 w-4 rotate-90 ${active ? 'text-amber-400' : 'text-slate-400'}`}
