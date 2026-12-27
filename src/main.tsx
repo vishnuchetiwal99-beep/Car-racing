@@ -23,7 +23,7 @@ class AppErrorBoundary extends React.Component<
   render() {
     if (this.state.errorMessage) {
       return (
-        <div className="flex h-[100dvh] w-[100dvw] items-center justify-center bg-[#0d121c] p-6 text-center text-white">
+        <div className="flex h-full w-full items-center justify-center bg-[#0d121c] p-6 text-center text-white">
           <div className="max-w-sm rounded-2xl border border-white/15 bg-slate-900 p-6 shadow-2xl">
             <h2 className="font-display text-xl font-bold text-amber-400">
               Unable to Start 3D Engine

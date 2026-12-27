@@ -778,8 +778,8 @@ export const SteeringHandle: React.FC<SteeringHandleProps> = ({
         onMouseDown={handleMouseDown}
         className={`relative flex ${
           compact
-            ? 'h-[154px] w-[154px] sm:h-[180px] sm:w-[180px]'
-            : 'h-[172px] w-[172px] sm:h-[196px] sm:w-[196px]'
+            ? 'h-[154px] w-[154px] sm:h-[180px] sm:w-[180px] [@media(max-height:520px)]:h-[124px] [@media(max-height:520px)]:w-[124px]'
+            : 'h-[172px] w-[172px] sm:h-[196px] sm:w-[196px] [@media(max-height:520px)]:h-[128px] [@media(max-height:520px)]:w-[128px]'
         } items-center justify-center rounded-full touch-none select-none cursor-grab active:cursor-grabbing`}
       >
         {/* Subtle Base Dish */}
@@ -799,8 +799,8 @@ export const SteeringHandle: React.FC<SteeringHandleProps> = ({
           ref={wheelVisualRef}
           className={`pointer-events-none will-change-transform ${
             compact
-              ? 'h-[148px] w-[148px] sm:h-[172px] sm:w-[172px]'
-              : 'h-[164px] w-[164px] sm:h-[188px] sm:w-[188px]'
+              ? 'h-[148px] w-[148px] sm:h-[172px] sm:w-[172px] [@media(max-height:520px)]:h-[118px] [@media(max-height:520px)]:w-[118px]'
+              : 'h-[164px] w-[164px] sm:h-[188px] sm:w-[188px] [@media(max-height:520px)]:h-[122px] [@media(max-height:520px)]:w-[122px]'
           }`}
           style={{
             transform: 'translate3d(0,0,0) rotate(0deg)',

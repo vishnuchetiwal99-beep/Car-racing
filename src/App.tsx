@@ -454,7 +454,7 @@ export default function App() {
       className={
         rotated90
           ? 'fixed top-0 left-[100dvw] h-[100dvw] w-[100dvh] origin-top-left rotate-90 overflow-hidden bg-[#0d121c]'
-          : 'relative h-[100dvh] w-[100dvw] overflow-hidden bg-[#0d121c]'
+          : 'relative h-full w-full overflow-hidden bg-[#0d121c]'
       }
     >
       {/* Single stable flex-col tree so mountRef never unmounts when toggling Half Screen / Aada / Full */}
