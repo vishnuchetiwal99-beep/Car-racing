@@ -7,6 +7,9 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -20,7 +23,10 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import androidx.webkit.WebViewAssetLoader;
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
@@ -35,6 +41,8 @@ import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd;
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -47,6 +55,8 @@ public class MainActivity extends Activity {
     private static final String DEFAULT_REWARDED_ID = "ca-app-pub-7281786492717514/6846924305";
     private static final String DEFAULT_REWARDED_INTERSTITIAL_ID = "ca-app-pub-7281786492717514/7585290909";
 
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
     private LinearLayout rootLayout;
     private WebView webView;
     private AdView bannerView;
@@ -54,98 +64,159 @@ public class MainActivity extends Activity {
     private volatile InterstitialAd interstitialAd;
     private volatile RewardedAd rewardedAd;
     private volatile RewardedInterstitialAd rewardedInterstitialAd;
-    private boolean adsInitialized = false;
+    private volatile boolean adsInitializeStarted = false;
+    private volatile boolean adsSdkReady = false;
+    private volatile boolean bannerWanted = false;
+    private volatile String pendingBannerUnitId = DEFAULT_BANNER_ID;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        try {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        rootLayout = new LinearLayout(this);
-        rootLayout.setOrientation(LinearLayout.VERTICAL);
-        rootLayout.setBackgroundColor(Color.parseColor("#0d121c"));
+            rootLayout = new LinearLayout(this);
+            rootLayout.setOrientation(LinearLayout.VERTICAL);
+            rootLayout.setBackgroundColor(Color.parseColor("#0d121c"));
 
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0d121c"));
-        // Keep LAYER_TYPE_NONE on hardware-accelerated window so WebGL renders directly on GPU surface
-        webView.setLayerType(View.LAYER_TYPE_NONE, null);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setVerticalScrollBarEnabled(false);
-        webView.setHorizontalScrollBarEnabled(false);
-        webView.setHapticFeedbackEnabled(false);
-        webView.setLongClickable(false);
-        webView.setOnLongClickListener(v -> true);
+            webView = new WebView(this);
+            webView.setBackgroundColor(Color.parseColor("#0d121c"));
+            // Keep LAYER_TYPE_NONE on hardware-accelerated window so WebGL renders directly on GPU surface
+            webView.setLayerType(View.LAYER_TYPE_NONE, null);
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            webView.setVerticalScrollBarEnabled(false);
+            webView.setHorizontalScrollBarEnabled(false);
+            webView.setHapticFeedbackEnabled(false);
+            webView.setLongClickable(false);
+            webView.setOnLongClickListener(v -> true);
 
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUseWideViewPort(true);
-        settings.setLoadWithOverviewMode(false);
-        settings.setSupportZoom(false);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
+            WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setDatabaseEnabled(true);
+            settings.setMediaPlaybackRequiresUserGesture(false);
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
+            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+            settings.setUseWideViewPort(true);
+            settings.setLoadWithOverviewMode(false);
+            settings.setSupportZoom(false);
+            settings.setBuiltInZoomControls(false);
+            settings.setDisplayZoomControls(false);
 
-        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
-                .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
-                .build();
+            final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+                    .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
+                    .build();
 
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                Uri url = request.getUrl();
-                WebResourceResponse response = assetLoader.shouldInterceptRequest(url);
-                if (response != null && url != null && "appassets.androidplatform.net".equals(url.getHost())) {
-                    String mime = resolveMimeType(url.getPath(), response.getMimeType());
-                    if (mime != null) {
-                        response.setMimeType(mime);
+            webView.setWebChromeClient(new WebChromeClient());
+            webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    try {
+                        Uri url = request.getUrl();
+                        WebResourceResponse response = assetLoader.shouldInterceptRequest(url);
+                        if (response != null && url != null && "appassets.androidplatform.net".equals(url.getHost())) {
+                            String mime = resolveMimeType(url.getPath(), response.getMimeType());
+                            if (mime != null) {
+                                response.setMimeType(mime);
+                            }
+                            Map<String, String> headers = new HashMap<>();
+                            if (response.getResponseHeaders() != null) {
+                                headers.putAll(response.getResponseHeaders());
+                            }
+                            headers.put("Access-Control-Allow-Origin", "*");
+                            response.setResponseHeaders(headers);
+                        }
+                        return response;
+                    } catch (Throwable ignored) {
+                        return null;
                     }
-                    Map<String, String> headers = new HashMap<>();
-                    if (response.getResponseHeaders() != null) {
-                        headers.putAll(response.getResponseHeaders());
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    try {
+                        String host = request.getUrl().getHost();
+                        return host != null && !host.equals("appassets.androidplatform.net");
+                    } catch (Throwable ignored) {
+                        return true;
                     }
-                    headers.put("Access-Control-Allow-Origin", "*");
-                    response.setResponseHeaders(headers);
                 }
-                return response;
-            }
 
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String host = request.getUrl().getHost();
-                return host != null && !host.equals("appassets.androidplatform.net");
-            }
-
-            @Override
-            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                if (view != null) {
-                    view.loadUrl(APP_URL);
+                @Override
+                @SuppressLint("NewApi")
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    if (view != null && !isFinishing() && !isDestroyed()) {
+                        view.loadUrl(APP_URL);
+                    }
+                    return true;
                 }
-                return true;
-            }
-        });
+            });
 
-        webView.addJavascriptInterface(new AndroidAdMobBridge(), "AndroidAdMob");
-        webView.addJavascriptInterface(new AndroidPlatformBridge(), "AndroidPlatform");
+            webView.addJavascriptInterface(new AndroidAdMobBridge(), "AndroidAdMob");
+            webView.addJavascriptInterface(new AndroidPlatformBridge(), "AndroidPlatform");
 
-        LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1.0f
-        );
-        rootLayout.addView(webView, webParams);
-        setContentView(rootLayout);
-        hideSystemBars();
+            LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    0,
+                    1.0f
+            );
+            rootLayout.addView(webView, webParams);
+            setContentView(rootLayout);
+            hideSystemBars();
 
-        webView.loadUrl(APP_URL);
-        webView.postDelayed(this::initMobileAds, 350);
+            webView.loadUrl(APP_URL);
+            mainHandler.postDelayed(this::initMobileAds, 900);
+        } catch (Throwable error) {
+            showNativeFatalError(error);
+        }
+    }
+
+    private void showNativeFatalError(Throwable error) {
+        try {
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(Color.parseColor("#0d121c"));
+
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            int pad = (int) TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, 24, getResources().getDisplayMetrics());
+            box.setPadding(pad, pad * 2, pad, pad * 2);
+
+            TextView title = new TextView(this);
+            title.setText("Car Racing Test — Startup Notice");
+            title.setTextColor(Color.parseColor("#f59e0b"));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+
+            TextView hint = new TextView(this);
+            hint.setText("A component on this phone failed to start. Please share this message or update Android System WebView from Google Play.");
+            hint.setTextColor(Color.parseColor("#cbd5e1"));
+            hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            hint.setPadding(0, pad / 2, 0, pad / 2);
+
+            StringWriter sw = new StringWriter();
+            error.printStackTrace(new PrintWriter(sw));
+            TextView trace = new TextView(this);
+            trace.setText(sw.toString());
+            trace.setTextColor(Color.parseColor("#94a3b8"));
+            trace.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            trace.setTextIsSelectable(true);
+
+            Button retry = new Button(this);
+            retry.setText("Retry Launch");
+            retry.setOnClickListener(v -> recreate());
+
+            box.addView(title);
+            box.addView(hint);
+            box.addView(retry);
+            box.addView(trace);
+            scroll.addView(box);
+            setContentView(scroll);
+        } catch (Throwable ignored) {
+            // Avoid secondary failure while rendering error screen
+        }
     }
 
     private static String resolveMimeType(String path, String fallback) {
@@ -173,35 +244,44 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void hideSystemBars() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-                controller.setSystemBarsBehavior(
-                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowInsetsController controller = getWindow().getInsetsController();
+                if (controller != null) {
+                    controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                    controller.setSystemBarsBehavior(
+                            WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    );
+                }
+            } else {
+                getWindow().getDecorView().setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                | View.SYSTEM_UI_FLAG_FULLSCREEN
                 );
             }
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                            | View.SYSTEM_UI_FLAG_FULLSCREEN
-            );
+        } catch (Throwable ignored) {
+            // Ignore OEM ROM inset differences
         }
     }
 
     private void initMobileAds() {
-        if (adsInitialized) return;
-        adsInitialized = true;
+        if (adsInitializeStarted || isFinishing() || isDestroyed()) return;
+        adsInitializeStarted = true;
         try {
-            MobileAds.initialize(this, initializationStatus -> {
+            MobileAds.initialize(this, initializationStatus -> runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                adsSdkReady = true;
+                if (bannerWanted) {
+                    showBannerInternal(pendingBannerUnitId);
+                }
                 loadInterstitialInternal(DEFAULT_INTERSTITIAL_ID);
                 loadRewardedInternal(DEFAULT_REWARDED_ID);
                 loadRewardedInterstitialInternal(DEFAULT_REWARDED_INTERSTITIAL_ID);
-            });
+            }));
         } catch (Throwable ignored) {
             // Do not block gameplay if Google Play Services / Ads SDK cannot initialize on device
         }
@@ -209,7 +289,13 @@ public class MainActivity extends Activity {
 
     private void showBannerInternal(String adUnitId) {
         String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_BANNER_ID : adUnitId;
+        bannerWanted = true;
+        pendingBannerUnitId = unitId;
+        if (!adsSdkReady) {
+            return;
+        }
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || rootLayout == null || !bannerWanted) return;
             try {
                 if (bannerView == null) {
                     bannerView = new AdView(this);
@@ -231,16 +317,23 @@ public class MainActivity extends Activity {
     }
 
     private void hideBannerInternal() {
+        bannerWanted = false;
         runOnUiThread(() -> {
-            if (bannerView != null) {
-                bannerView.setVisibility(View.GONE);
+            try {
+                if (bannerView != null) {
+                    bannerView.setVisibility(View.GONE);
+                }
+            } catch (Throwable ignored) {
+                // Safe ignore
             }
         });
     }
 
     private void loadInterstitialInternal(String adUnitId) {
+        if (!adsSdkReady) return;
         String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_INTERSTITIAL_ID : adUnitId;
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 InterstitialAd.load(
                         this,
@@ -265,8 +358,10 @@ public class MainActivity extends Activity {
     }
 
     private void loadRewardedInternal(String adUnitId) {
+        if (!adsSdkReady) return;
         String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_REWARDED_ID : adUnitId;
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 RewardedAd.load(
                         this,
@@ -291,8 +386,10 @@ public class MainActivity extends Activity {
     }
 
     private void loadRewardedInterstitialInternal(String adUnitId) {
+        if (!adsSdkReady) return;
         String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_REWARDED_INTERSTITIAL_ID : adUnitId;
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 RewardedInterstitialAd.load(
                         this,
@@ -321,18 +418,29 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setLandscape(boolean landscape) {
             runOnUiThread(() -> {
-                setRequestedOrientation(
-                        landscape
-                                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                );
-                hideSystemBars();
+                try {
+                    if (isFinishing() || isDestroyed()) return;
+                    setRequestedOrientation(
+                            landscape
+                                    ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                    : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    );
+                    hideSystemBars();
+                } catch (Throwable ignored) {
+                    // CSS rotation handles orientation fallback safely
+                }
             });
         }
 
         @JavascriptInterface
         public void exitApp() {
-            runOnUiThread(MainActivity.this::finish);
+            runOnUiThread(() -> {
+                try {
+                    finish();
+                } catch (Throwable ignored) {
+                    // Safe ignore
+                }
+            });
         }
     }
 
@@ -340,7 +448,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void initialize(String appId) {
-            runOnUiThread(MainActivity.this::initMobileAds);
+            mainHandler.postDelayed(MainActivity.this::initMobileAds, 900);
         }
 
         @JavascriptInterface
@@ -360,27 +468,32 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean showInterstitial(String adUnitId) {
-            if (interstitialAd == null) {
+            if (!adsSdkReady || interstitialAd == null) {
                 loadInterstitialInternal(adUnitId);
                 return false;
             }
             String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_INTERSTITIAL_ID : adUnitId;
             runOnUiThread(() -> {
-                InterstitialAd ad = interstitialAd;
-                interstitialAd = null;
-                if (ad != null) {
-                    ad.setFullScreenContentCallback(new FullScreenContentCallback() {
-                        @Override
-                        public void onAdDismissedFullScreenContent() {
-                            loadInterstitialInternal(unitId);
-                        }
+                try {
+                    if (isFinishing() || isDestroyed()) return;
+                    InterstitialAd ad = interstitialAd;
+                    interstitialAd = null;
+                    if (ad != null) {
+                        ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                            @Override
+                            public void onAdDismissedFullScreenContent() {
+                                loadInterstitialInternal(unitId);
+                            }
 
-                        @Override
-                        public void onAdFailedToShowFullScreenContent(AdError error) {
-                            loadInterstitialInternal(unitId);
-                        }
-                    });
-                    ad.show(MainActivity.this);
+                            @Override
+                            public void onAdFailedToShowFullScreenContent(AdError error) {
+                                loadInterstitialInternal(unitId);
+                            }
+                        });
+                        ad.show(MainActivity.this);
+                    }
+                } catch (Throwable ignored) {
+                    // Keep gameplay unaffected
                 }
             });
             return true;
@@ -393,29 +506,34 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean showRewarded(String adUnitId) {
-            if (rewardedAd == null) {
+            if (!adsSdkReady || rewardedAd == null) {
                 loadRewardedInternal(adUnitId);
                 return false;
             }
             String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_REWARDED_ID : adUnitId;
             runOnUiThread(() -> {
-                RewardedAd ad = rewardedAd;
-                rewardedAd = null;
-                if (ad != null) {
-                    ad.setFullScreenContentCallback(new FullScreenContentCallback() {
-                        @Override
-                        public void onAdDismissedFullScreenContent() {
-                            loadRewardedInternal(unitId);
-                        }
+                try {
+                    if (isFinishing() || isDestroyed()) return;
+                    RewardedAd ad = rewardedAd;
+                    rewardedAd = null;
+                    if (ad != null) {
+                        ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                            @Override
+                            public void onAdDismissedFullScreenContent() {
+                                loadRewardedInternal(unitId);
+                            }
 
-                        @Override
-                        public void onAdFailedToShowFullScreenContent(AdError error) {
-                            loadRewardedInternal(unitId);
-                        }
-                    });
-                    ad.show(MainActivity.this, rewardItem -> {
-                        // Reward granted via native AdMob callback
-                    });
+                            @Override
+                            public void onAdFailedToShowFullScreenContent(AdError error) {
+                                loadRewardedInternal(unitId);
+                            }
+                        });
+                        ad.show(MainActivity.this, rewardItem -> {
+                            // Reward granted via native AdMob callback
+                        });
+                    }
+                } catch (Throwable ignored) {
+                    // Keep gameplay unaffected
                 }
             });
             return true;
@@ -428,29 +546,34 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean showRewardedInterstitial(String adUnitId) {
-            if (rewardedInterstitialAd == null) {
+            if (!adsSdkReady || rewardedInterstitialAd == null) {
                 loadRewardedInterstitialInternal(adUnitId);
                 return false;
             }
             String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_REWARDED_INTERSTITIAL_ID : adUnitId;
             runOnUiThread(() -> {
-                RewardedInterstitialAd ad = rewardedInterstitialAd;
-                rewardedInterstitialAd = null;
-                if (ad != null) {
-                    ad.setFullScreenContentCallback(new FullScreenContentCallback() {
-                        @Override
-                        public void onAdDismissedFullScreenContent() {
-                            loadRewardedInterstitialInternal(unitId);
-                        }
+                try {
+                    if (isFinishing() || isDestroyed()) return;
+                    RewardedInterstitialAd ad = rewardedInterstitialAd;
+                    rewardedInterstitialAd = null;
+                    if (ad != null) {
+                        ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                            @Override
+                            public void onAdDismissedFullScreenContent() {
+                                loadRewardedInterstitialInternal(unitId);
+                            }
 
-                        @Override
-                        public void onAdFailedToShowFullScreenContent(AdError error) {
-                            loadRewardedInterstitialInternal(unitId);
-                        }
-                    });
-                    ad.show(MainActivity.this, rewardItem -> {
-                        // Reward granted via native AdMob callback
-                    });
+                            @Override
+                            public void onAdFailedToShowFullScreenContent(AdError error) {
+                                loadRewardedInterstitialInternal(unitId);
+                            }
+                        });
+                        ad.show(MainActivity.this, rewardItem -> {
+                            // Reward granted via native AdMob callback
+                        });
+                    }
+                } catch (Throwable ignored) {
+                    // Keep gameplay unaffected
                 }
             });
             return true;
@@ -461,26 +584,39 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         hideSystemBars();
-        if (bannerView != null) bannerView.resume();
-        if (webView != null) webView.onResume();
+        try {
+            if (bannerView != null) bannerView.resume();
+            if (webView != null) webView.onResume();
+        } catch (Throwable ignored) {
+            // Safe ignore
+        }
     }
 
     @Override
     protected void onPause() {
-        if (bannerView != null) bannerView.pause();
-        if (webView != null) webView.onPause();
+        try {
+            if (bannerView != null) bannerView.pause();
+            if (webView != null) webView.onPause();
+        } catch (Throwable ignored) {
+            // Safe ignore
+        }
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        if (bannerView != null) {
-            bannerView.destroy();
-            bannerView = null;
-        }
-        if (webView != null) {
-            webView.destroy();
-            webView = null;
+        mainHandler.removeCallbacksAndMessages(null);
+        try {
+            if (bannerView != null) {
+                bannerView.destroy();
+                bannerView = null;
+            }
+            if (webView != null) {
+                webView.destroy();
+                webView = null;
+            }
+        } catch (Throwable ignored) {
+            // Safe ignore
         }
         super.onDestroy();
     }
@@ -488,21 +624,29 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (webView != null) {
-            webView.evaluateJavascript(
-                    "(function(){if(window.__onAndroidBack){return window.__onAndroidBack();}return false;})()",
-                    value -> {
-                        if (!"true".equals(value)) {
-                            if (webView != null && webView.canGoBack()) {
-                                webView.goBack();
-                            } else {
+        try {
+            if (webView != null) {
+                webView.evaluateJavascript(
+                        "(function(){if(window.__onAndroidBack){return window.__onAndroidBack();}return false;})()",
+                        value -> {
+                            try {
+                                if (!"true".equals(value)) {
+                                    if (webView != null && webView.canGoBack()) {
+                                        webView.goBack();
+                                    } else {
+                                        finish();
+                                    }
+                                }
+                            } catch (Throwable ignored) {
                                 finish();
                             }
                         }
-                    }
-            );
-        } else {
-            super.onBackPressed();
+                );
+            } else {
+                super.onBackPressed();
+            }
+        } catch (Throwable ignored) {
+            finish();
         }
     }
 }
