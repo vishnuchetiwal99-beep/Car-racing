@@ -742,7 +742,7 @@ export const SteeringHandle: React.FC<SteeringHandleProps> = ({
   };
 
   return (
-    <div className="flex flex-col items-center gap-1 select-none touch-none">
+    <div className="flex shrink-0 flex-col items-center gap-1 select-none touch-none">
       {/* Clean Car-Matched LED Steering Angle Bar */}
       <div
         className={`relative h-2 ${
@@ -776,10 +776,10 @@ export const SteeringHandle: React.FC<SteeringHandleProps> = ({
         onContextMenu={(e) => e.preventDefault()}
         onTouchStart={handleTouchStart}
         onMouseDown={handleMouseDown}
-        className={`relative flex ${
+        className={`relative flex shrink-0 ${
           compact
-            ? 'h-[132px] w-[132px] sm:h-[168px] sm:w-[168px] [@media(max-height:520px)]:h-[114px] [@media(max-height:520px)]:w-[114px]'
-            : 'h-[136px] w-[136px] sm:h-[188px] sm:w-[188px] [@media(max-height:520px)]:h-[118px] [@media(max-height:520px)]:w-[118px]'
+            ? 'h-[144px] w-[144px] sm:h-[180px] sm:w-[180px] [@media(max-height:520px)]:h-[160px] [@media(max-height:520px)]:w-[160px]'
+            : 'h-[152px] w-[152px] sm:h-[196px] sm:w-[196px] [@media(max-height:520px)]:h-[176px] [@media(max-height:520px)]:w-[176px]'
         } items-center justify-center rounded-full touch-none select-none cursor-grab active:cursor-grabbing`}
       >
         {/* Subtle Base Dish */}
@@ -797,10 +797,10 @@ export const SteeringHandle: React.FC<SteeringHandleProps> = ({
         {/* Pure GPU-Composited Rotating Wheel */}
         <div
           ref={wheelVisualRef}
-          className={`pointer-events-none will-change-transform ${
+          className={`pointer-events-none shrink-0 will-change-transform ${
             compact
-              ? 'h-[126px] w-[126px] sm:h-[160px] sm:w-[160px] [@media(max-height:520px)]:h-[108px] [@media(max-height:520px)]:w-[108px]'
-              : 'h-[130px] w-[130px] sm:h-[180px] sm:w-[180px] [@media(max-height:520px)]:h-[112px] [@media(max-height:520px)]:w-[112px]'
+              ? 'h-[138px] w-[138px] sm:h-[172px] sm:w-[172px] [@media(max-height:520px)]:h-[152px] [@media(max-height:520px)]:w-[152px]'
+              : 'h-[146px] w-[146px] sm:h-[188px] sm:w-[188px] [@media(max-height:520px)]:h-[168px] [@media(max-height:520px)]:w-[168px]'
           }`}
           style={{
             transform: 'translate3d(0,0,0) rotate(0deg)',

@@ -548,9 +548,14 @@ export function build3DFinishGantry(
   }
 
   const bannerGeo = new THREE.PlaneGeometry(ROAD_WIDTH + 0.8, 2.35);
-  const banner = new THREE.Mesh(bannerGeo, bannerMat);
-  banner.position.set(0, 6.72, 0);
-  group.add(banner);
+  bannerMat.side = THREE.FrontSide;
+  const bannerFront = new THREE.Mesh(bannerGeo, bannerMat);
+  bannerFront.position.set(0, 6.72, 0.08);
+  group.add(bannerFront);
+  const bannerBack = new THREE.Mesh(bannerGeo, bannerMat);
+  bannerBack.position.set(0, 6.72, -0.08);
+  bannerBack.rotation.y = Math.PI;
+  group.add(bannerBack);
 
   // Checkered Finish Line Strip
   const lineCanvas = document.createElement('canvas');

@@ -76,6 +76,12 @@ public class MainActivity extends Activity {
 
         try {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(lp);
+            }
 
             rootLayout = new LinearLayout(this);
             rootLayout.setOrientation(LinearLayout.VERTICAL);
@@ -105,6 +111,7 @@ public class MainActivity extends Activity {
             settings.setSupportZoom(false);
             settings.setBuiltInZoomControls(false);
             settings.setDisplayZoomControls(false);
+            settings.setTextZoom(100);
 
             final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                     .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))

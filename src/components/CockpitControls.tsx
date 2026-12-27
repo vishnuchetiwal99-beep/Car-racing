@@ -120,14 +120,14 @@ export const SteerPaddle3D: React.FC<
   const sizeClass =
     size === 'deck'
       ? 'h-[82px] w-[82px] sm:h-[98px] sm:w-[98px]'
-      : 'h-[66px] w-[66px] sm:h-[88px] sm:w-[88px] [@media(max-height:520px)]:h-[62px] [@media(max-height:520px)]:w-[62px]';
+      : 'h-[72px] w-[72px] sm:h-[88px] sm:w-[88px] [@media(max-height:520px)]:h-[82px] [@media(max-height:520px)]:w-[82px]';
 
   return (
     <button
       type="button"
       aria-label={ariaLabel}
       {...handlers}
-      className={`group relative flex ${sizeClass} items-center justify-center touch-none select-none cursor-pointer focus:outline-none`}
+      className={`group relative flex shrink-0 ${sizeClass} items-center justify-center touch-none select-none cursor-pointer focus:outline-none`}
       style={{
         transform: pressed
           ? 'perspective(380px) rotateX(14deg) translateY(3px) scale(0.95)'
@@ -268,7 +268,7 @@ export const AcceleratorPedal3D: React.FC<HardwareButtonProps> = ({
   const sizeClass =
     size === 'deck'
       ? 'h-[118px] w-[72px] sm:h-[146px] sm:w-[88px]'
-      : 'h-[94px] w-[56px] sm:h-[132px] sm:w-[78px] [@media(max-height:520px)]:h-[88px] [@media(max-height:520px)]:w-[54px]';
+      : 'h-[108px] w-[64px] sm:h-[132px] sm:w-[78px] [@media(max-height:520px)]:h-[122px] [@media(max-height:520px)]:w-[72px]';
 
   // 2 columns x 3 rows of deep recessed circular cutouts following the pedal's slight slant
   const holes = [
@@ -289,7 +289,7 @@ export const AcceleratorPedal3D: React.FC<HardwareButtonProps> = ({
       type="button"
       aria-label={ariaLabel}
       {...handlers}
-      className={`relative flex ${sizeClass} items-center justify-center touch-none select-none cursor-pointer focus:outline-none`}
+      className={`relative flex shrink-0 ${sizeClass} items-center justify-center touch-none select-none cursor-pointer focus:outline-none`}
       style={{
         transform: pressed
           ? 'perspective(380px) rotateX(19deg) translateY(5px) scale(0.95)'
@@ -482,7 +482,7 @@ export const BrakePedal3D: React.FC<HardwareButtonProps> = ({
   const sizeClass =
     size === 'deck'
       ? 'h-[80px] w-[76px] sm:h-[98px] sm:w-[92px]'
-      : 'h-[66px] w-[62px] sm:h-[90px] sm:w-[84px] [@media(max-height:520px)]:h-[64px] [@media(max-height:520px)]:w-[60px]';
+      : 'h-[76px] w-[72px] sm:h-[90px] sm:w-[84px] [@media(max-height:520px)]:h-[84px] [@media(max-height:520px)]:w-[78px]';
 
   const holes = [
     { cx: 31, cy: 36 },
@@ -499,7 +499,7 @@ export const BrakePedal3D: React.FC<HardwareButtonProps> = ({
       type="button"
       aria-label={ariaLabel}
       {...handlers}
-      className={`relative flex ${sizeClass} items-center justify-center touch-none select-none cursor-pointer focus:outline-none`}
+      className={`relative flex shrink-0 ${sizeClass} items-center justify-center touch-none select-none cursor-pointer focus:outline-none`}
       style={{
         transform: pressed
           ? 'perspective(380px) rotateX(18deg) translateY(4px) scale(0.95)'
@@ -686,14 +686,14 @@ export const DriftLever3D: React.FC<HardwareButtonProps> = ({
   const sizeClass =
     size === 'deck'
       ? 'h-[62px] w-[62px] sm:h-[102px] sm:w-[72px]'
-      : 'h-[70px] w-[46px] sm:h-[94px] sm:w-[68px] [@media(max-height:520px)]:h-[66px] [@media(max-height:520px)]:w-[46px]';
+      : 'h-[78px] w-[54px] sm:h-[94px] sm:w-[68px] [@media(max-height:520px)]:h-[86px] [@media(max-height:520px)]:w-[60px]';
 
   return (
     <button
       type="button"
       aria-label={ariaLabel}
       {...handlers}
-      className={`relative flex ${sizeClass} items-center justify-center touch-none select-none cursor-pointer focus:outline-none`}
+      className={`relative flex shrink-0 ${sizeClass} items-center justify-center touch-none select-none cursor-pointer focus:outline-none`}
       style={{
         transform: pressed
           ? 'perspective(360px) rotateX(22deg) translateY(3px) scale(0.95)'
