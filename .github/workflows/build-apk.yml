@@ -1,4 +1,4 @@
-name: Build and Publish Release APK
+name: Build and Publish App Store Release (APK + AAB)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build-release-apk:
+  build-release-store-packages:
     runs-on: ubuntu-latest
 
     steps:
@@ -74,7 +74,7 @@ jobs:
               echo "SIGNING_KEY_PASSWORD=${SECRET_KEY_PASSWORD}"
             } >> "$GITHUB_ENV"
             echo "signing_mode=configured" >> "$GITHUB_OUTPUT"
-            echo "Prepared release keystore from configured repository secrets."
+            echo "Prepared permanent release keystore from configured repository secrets."
           else
             if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/keytool" ]; then
               echo "::error::keytool not found in configured JAVA_HOME (${JAVA_HOME:-<unset>})."
@@ -99,59 +99,48 @@ jobs:
               echo "SIGNING_KEY_PASSWORD=${EPHEMERAL_PASS}"
             } >> "$GITHUB_ENV"
             echo "signing_mode=ephemeral" >> "$GITHUB_OUTPUT"
-            echo "Generated temporary release signing keystore for this workflow run."
+            echo "Generated temporary release signing keystore for this run."
           fi
           if [ ! -f "./release.keystore" ] || [ ! -s "./release.keystore" ]; then
             echo "::error::Failed to prepare ./release.keystore."
             exit 1
           fi
 
-      - name: Build release APK
-        run: gradle :app:assembleRelease --stacktrace --no-daemon
+      - name: Build signed Release APK and Play Store AAB
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: gradle :app:assembleRelease :app:bundleRelease --stacktrace --no-daemon
 
       - name: Remove temporary keystore from workspace
         if: always()
         run: rm -f ./release.keystore ./debug.keystore
 
-      - name: Verify release APK
-        id: verify_apk
+      - name: Verify release APK and AAB
+        id: verify_outputs
         run: |
           set -euo pipefail
           EXPECTED_APK="app/build/outputs/apk/release/app-release.apk"
-          if [ ! -e "$EXPECTED_APK" ]; then
-            echo "::error::Expected release APK not found at $EXPECTED_APK"
+          EXPECTED_AAB="app/build/outputs/bundle/release/app-release.aab"
+
+          if [ ! -f "$EXPECTED_APK" ] || [ ! -s "$EXPECTED_APK" ]; then
+            echo "::error::Expected signed Release APK not found or empty at $EXPECTED_APK"
             if [ -d "app/build/outputs/apk" ]; then
-              echo "APK paths discovered inside app/build/outputs/apk:"
               find app/build/outputs/apk -type f -name '*.apk' | sort || true
-            else
-              echo "Directory app/build/outputs/apk does not exist."
             fi
             exit 1
           fi
-          if [ ! -f "$EXPECTED_APK" ]; then
-            echo "::error::$EXPECTED_APK is not a regular file."
+
+          if [ ! -f "$EXPECTED_AAB" ] || [ ! -s "$EXPECTED_AAB" ]; then
+            echo "::error::Expected signed Play Store AAB not found or empty at $EXPECTED_AAB"
+            if [ -d "app/build/outputs/bundle" ]; then
+              find app/build/outputs/bundle -type f -name '*.aab' | sort || true
+            fi
             exit 1
           fi
-          if [ ! -s "$EXPECTED_APK" ]; then
-            echo "::error::$EXPECTED_APK is empty."
-            exit 1
-          fi
-          case "$EXPECTED_APK" in
-            *-unsigned.apk)
-              echo "::error::$EXPECTED_APK is unsigned and cannot be installed."
-              exit 1
-              ;;
-            *.apk) ;;
-            *)
-              echo "::error::$EXPECTED_APK does not have the .apk extension."
-              exit 1
-              ;;
-          esac
-          if [ "$EXPECTED_APK" != "app/build/outputs/apk/release/app-release.apk" ]; then
-            echo "::error::Unexpected APK path: $EXPECTED_APK"
-            exit 1
-          fi
-          echo "Verified signed release APK: $EXPECTED_APK ($(wc -c < "$EXPECTED_APK") bytes)"
+
+          echo "Verified Release APK: $EXPECTED_APK ($(wc -c < "$EXPECTED_APK") bytes)"
+          echo "Verified Release AAB: $EXPECTED_AAB ($(wc -c < "$EXPECTED_AAB") bytes)"
 
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
@@ -160,35 +149,49 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
-      - name: Prepare APK release asset
-        id: prepare_asset
+      - name: Upload Play Store AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Prepare App Store release assets
+        id: prepare_assets
         run: |
           set -euo pipefail
           VERIFIED_APK="app/build/outputs/apk/release/app-release.apk"
+          VERIFIED_AAB="app/build/outputs/bundle/release/app-release.aab"
           RAW_REPO="${GITHUB_REPOSITORY#*/}"
           SAFE_REPO="$(printf '%s' "$RAW_REPO" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//')"
           if [ -z "$SAFE_REPO" ]; then
-            SAFE_REPO="android-app"
+            SAFE_REPO="car-racing-test"
           fi
-          ASSET_NAME="${SAFE_REPO}-release-build-${GITHUB_RUN_NUMBER}.apk"
+          APK_NAME="${SAFE_REPO}-release-v1.0.${GITHUB_RUN_NUMBER}.apk"
+          AAB_NAME="${SAFE_REPO}-playstore-v1.0.${GITHUB_RUN_NUMBER}.aab"
           TEMP_DIR="$(mktemp -d)"
-          ASSET_PATH="${TEMP_DIR}/${ASSET_NAME}"
-          cp "$VERIFIED_APK" "$ASSET_PATH"
-          if [ ! -f "$ASSET_PATH" ] || [ ! -s "$ASSET_PATH" ]; then
-            echo "::error::Failed to prepare release asset at $ASSET_PATH"
+          APK_PATH="${TEMP_DIR}/${APK_NAME}"
+          AAB_PATH="${TEMP_DIR}/${AAB_NAME}"
+          cp "$VERIFIED_APK" "$APK_PATH"
+          cp "$VERIFIED_AAB" "$AAB_PATH"
+          if [ ! -s "$APK_PATH" ] || [ ! -s "$AAB_PATH" ]; then
+            echo "::error::Failed to copy release assets."
             exit 1
           fi
-          echo "asset_name=${ASSET_NAME}" >> "$GITHUB_OUTPUT"
-          echo "asset_path=${ASSET_PATH}" >> "$GITHUB_OUTPUT"
-          echo "Prepared release asset: ${ASSET_NAME}"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_path=${APK_PATH}" >> "$GITHUB_OUTPUT"
+          echo "aab_name=${AAB_NAME}" >> "$GITHUB_OUTPUT"
+          echo "aab_path=${AAB_PATH}" >> "$GITHUB_OUTPUT"
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish APK and AAB to GitHub Releases
         id: publish_release
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          ASSET_PATH: ${{ steps.prepare_asset.outputs.asset_path }}
-          ASSET_NAME: ${{ steps.prepare_asset.outputs.asset_name }}
+          APK_PATH: ${{ steps.prepare_assets.outputs.apk_path }}
+          APK_NAME: ${{ steps.prepare_assets.outputs.apk_name }}
+          AAB_PATH: ${{ steps.prepare_assets.outputs.aab_path }}
+          AAB_NAME: ${{ steps.prepare_assets.outputs.aab_name }}
           SIGNING_MODE: ${{ steps.prepare_signing.outputs.signing_mode }}
         run: |
           set -euo pipefail
@@ -196,81 +199,74 @@ jobs:
             echo "::error::GitHub CLI (gh) is not available."
             exit 1
           fi
-          gh --version
-          if [ -z "${ASSET_PATH:-}" ] || [ ! -f "$ASSET_PATH" ] || [ ! -s "$ASSET_PATH" ]; then
-            echo "::error::Prepared release asset is missing or empty."
+          if [ ! -s "${APK_PATH:-}" ] || [ ! -s "${AAB_PATH:-}" ]; then
+            echo "::error::Prepared release assets are missing or empty."
             exit 1
           fi
-          case "$ASSET_PATH" in
-            *.apk) ;;
-            *)
-              echo "::error::Prepared release asset does not have the .apk extension."
-              exit 1
-              ;;
-          esac
-          RELEASE_TAG="release-apk-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          RELEASE_TITLE="Release APK Build #${GITHUB_RUN_NUMBER}"
+          RELEASE_TAG="store-release-v1.0.${GITHUB_RUN_NUMBER}-r${GITHUB_RUN_ATTEMPT}"
+          RELEASE_TITLE="App Store Release v1.0.${GITHUB_RUN_NUMBER}"
           if [ "${SIGNING_MODE:-ephemeral}" = "configured" ]; then
-            SIGNING_NOTE="This Release APK is signed with the repository's configured release keystore."
+            SIGNING_NOTE="Signed with your permanent repository release keystore secrets (ready for production App Store updates)."
           else
-            SIGNING_NOTE="This Release APK is signed with a temporary workflow signing keystore generated during the build."
+            SIGNING_NOTE="Signed with an auto-generated temporary keystore for this run. Before publishing permanent future updates on Google Play Store, add RELEASE_KEYSTORE_BASE64, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD in GitHub repository Secrets."
           fi
           NOTES_FILE="$(mktemp)"
           sed 's/^          //' > "$NOTES_FILE" <<EOF
-          This is an automatically generated Release APK built by GitHub Actions (:app:assembleRelease).
+          Automatically built App Store Release packages (versionCode: ${GITHUB_RUN_NUMBER}, versionName: 1.0.${GITHUB_RUN_NUMBER}).
 
-          - Run number: ${GITHUB_RUN_NUMBER}
-          - Run attempt: ${GITHUB_RUN_ATTEMPT}
+          Store Files:
+          - Google Play Store (.aab): ${AAB_NAME}
+          - Indus Appstore / Samsung / Amazon / Xiaomi / Direct Install (.apk): ${APK_NAME}
+
+          Details:
+          - Application ID: com.carracingtest.app
+          - Target SDK: 35 (Compile SDK 36, Min SDK 24)
           - Source commit SHA: ${GITHUB_SHA}
-          - Asset filename: ${ASSET_NAME}
 
           Signing:
           - ${SIGNING_NOTE}
           EOF
-          gh release create "$RELEASE_TAG" "$ASSET_PATH" \
+          gh release create "$RELEASE_TAG" "$APK_PATH" "$AAB_PATH" \
             --title "$RELEASE_TITLE" \
             --target "${GITHUB_SHA}" \
             --latest \
             --notes-file "$NOTES_FILE"
           rm -f "$NOTES_FILE"
 
-      - name: Report APK download result
+      - name: Report release download result
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          ASSET_NAME: ${{ steps.prepare_asset.outputs.asset_name }}
-          VERIFY_OUTCOME: ${{ steps.verify_apk.outcome }}
+          APK_NAME: ${{ steps.prepare_assets.outputs.apk_name }}
+          AAB_NAME: ${{ steps.prepare_assets.outputs.aab_name }}
+          VERIFY_OUTCOME: ${{ steps.verify_outputs.outcome }}
           PUBLISH_OUTCOME: ${{ steps.publish_release.outcome }}
+          SIGNING_MODE: ${{ steps.prepare_signing.outputs.signing_mode }}
         run: |
           set -euo pipefail
-          RELEASE_TAG="release-apk-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          RELEASE_TITLE="Release APK Build #${GITHUB_RUN_NUMBER}"
+          RELEASE_TAG="store-release-v1.0.${GITHUB_RUN_NUMBER}-r${GITHUB_RUN_ATTEMPT}"
+          RELEASE_TITLE="App Store Release v1.0.${GITHUB_RUN_NUMBER}"
           if [ "$PUBLISH_OUTCOME" = "success" ]; then
             RELEASE_URL="$(gh release view "$RELEASE_TAG" --json url --jq '.url')"
-            echo "Published GitHub Release:"
-            echo "  Title: ${RELEASE_TITLE}"
-            echo "  Tag: ${RELEASE_TAG}"
-            echo "  Asset: ${ASSET_NAME}"
-            echo "  URL: ${RELEASE_URL}"
+            echo "Published Release URL: ${RELEASE_URL}"
             {
-              echo "### Release APK Published to GitHub Releases"
+              echo "### App Store Release Published (APK + AAB)"
               echo "- **Release Title:** ${RELEASE_TITLE}"
-              echo "- **Release Tag:** \`${RELEASE_TAG}\`"
-              echo "- **APK Asset:** \`${ASSET_NAME}\`"
+              echo "- **Google Play Store (.aab):** \`${AAB_NAME}\`"
+              echo "- **Other App Stores & Direct Phone (.apk):** \`${APK_NAME}\`"
+              echo "- **Signing Mode:** \`${SIGNING_MODE}\`"
               echo "- **Release URL:** ${RELEASE_URL}"
-              echo "- **Download:** Open the release page and download \`${ASSET_NAME}\` under **Assets**."
-              echo "- **Backup Artifact:** \`app-release-apk\` is also available in this workflow run's **Artifacts** section."
+              echo "- **Backup Artifacts:** \`app-release-apk\` & \`app-release-aab\`"
             } >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::GitHub Release publishing did not succeed (outcome: ${PUBLISH_OUTCOME}). No release URL is available."
+            echo "::warning::GitHub Release publishing did not succeed (outcome: ${PUBLISH_OUTCOME})."
             {
               echo "### GitHub Release Publishing Warning"
-              echo "- **Release Status:** Failed or skipped (\`${PUBLISH_OUTCOME}\`)."
               if [ "$VERIFY_OUTCOME" = "success" ]; then
-                echo "- **APK Build:** Succeeded (\`app/build/outputs/apk/release/app-release.apk\`)."
-                echo "- **Backup Artifact:** \`app-release-apk\` remains available in this workflow run's **Artifacts** section."
+                echo "- **Build:** Succeeded for both Release APK and Play Store AAB."
+                echo "- **Backup Artifacts:** \`app-release-apk\` and \`app-release-aab\` remain available in Artifacts."
               else
-                echo "- **APK Build:** Did not complete successfully (\`${VERIFY_OUTCOME}\`). Check the earlier build logs."
+                echo "- **Build:** Did not complete successfully (\`${VERIFY_OUTCOME}\`)."
               fi
             } >> "$GITHUB_STEP_SUMMARY"
           fi
