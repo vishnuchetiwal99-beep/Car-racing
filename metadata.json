@@ -1,0 +1,6 @@
+{
+  "name": "Car Racing Test",
+  "description": "3D Alpine mountain racing game with smooth drift physics, physical road obstacles, and rival races against Sarika.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
