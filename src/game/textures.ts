@@ -16,19 +16,22 @@ export interface ProceduralTextures {
   smoke: THREE.CanvasTexture;
 }
 
-export function createProceduralTextures(maxAnisotropy: number): ProceduralTextures {
+export function createProceduralTextures(
+  maxAnisotropy: number,
+  isMobile = false
+): ProceduralTextures {
   return {
-    asphalt: createAsphaltTexture(maxAnisotropy),
-    asphaltBump: createAsphaltBumpTexture(maxAnisotropy),
-    asphaltRoughness: createAsphaltRoughnessTexture(maxAnisotropy),
+    asphalt: createAsphaltTexture(maxAnisotropy, isMobile),
+    asphaltBump: createAsphaltBumpTexture(maxAnisotropy, isMobile),
+    asphaltRoughness: createAsphaltRoughnessTexture(maxAnisotropy, isMobile),
     curb: createCurbTexture(maxAnisotropy),
     finishBanner: createFinishBannerTexture(maxAnisotropy),
     roadblock: createRoadblockTexture(maxAnisotropy),
     chevronSign: createChevronSignTexture(maxAnisotropy),
     bark: createBarkTexture(maxAnisotropy),
-    terrainDetail: createTerrainDetailTexture(maxAnisotropy),
-    terrainBump: createTerrainBumpTexture(maxAnisotropy),
-    rockBump: createRockBumpTexture(maxAnisotropy),
+    terrainDetail: createTerrainDetailTexture(maxAnisotropy, isMobile),
+    terrainBump: createTerrainBumpTexture(maxAnisotropy, isMobile),
+    rockBump: createRockBumpTexture(maxAnisotropy, isMobile),
     contactShadow: createContactShadowTexture(),
     smoke: createSmokeTexture(),
   };
@@ -38,11 +41,18 @@ export function disposeProceduralTextures(textures: ProceduralTextures): void {
   Object.values(textures).forEach((t) => t.dispose());
 }
 
-function createAsphaltTexture(anisotropy: number): THREE.CanvasTexture {
+function createAsphaltTexture(
+  anisotropy: number,
+  isMobile: boolean
+): THREE.CanvasTexture {
+  const size = isMobile ? 512 : 1024;
+  const sScale = size / 1024;
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d')!;
+  ctx.save();
+  ctx.scale(sScale, sScale);
 
   // Rich weathered charcoal Alpine tarmac
   ctx.fillStyle = '#2a2f38';
@@ -74,7 +84,8 @@ function createAsphaltTexture(anisotropy: number): THREE.CanvasTexture {
   }
 
   // Fine mineral aggregate speckle
-  for (let i = 0; i < 24000; i++) {
+  const speckleCount = isMobile ? 7500 : 24000;
+  for (let i = 0; i < speckleCount; i++) {
     const x = Math.random() * 1024;
     const y = Math.random() * 1024;
     const s = 30 + Math.floor(Math.random() * 44);
@@ -111,10 +122,12 @@ function createAsphaltTexture(anisotropy: number): THREE.CanvasTexture {
 
   // Slight tire scuffing over painted markings
   ctx.fillStyle = 'rgba(28, 33, 42, 0.14)';
-  for (let i = 0; i < 600; i++) {
+  const scuffCount = isMobile ? 240 : 600;
+  for (let i = 0; i < scuffCount; i++) {
     const x = Math.random() > 0.5 ? 40 + Math.random() * 24 : 960 + Math.random() * 24;
     ctx.fillRect(x, Math.random() * 1024, 4, 10);
   }
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -124,7 +137,10 @@ function createAsphaltTexture(anisotropy: number): THREE.CanvasTexture {
   return tex;
 }
 
-function createAsphaltBumpTexture(anisotropy: number): THREE.CanvasTexture {
+function createAsphaltBumpTexture(
+  anisotropy: number,
+  isMobile: boolean
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
@@ -132,7 +148,8 @@ function createAsphaltBumpTexture(anisotropy: number): THREE.CanvasTexture {
   ctx.fillStyle = '#808080';
   ctx.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 20000; i++) {
+  const count = isMobile ? 6500 : 20000;
+  for (let i = 0; i < count; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
     const v = 70 + Math.floor(Math.random() * 115);
@@ -148,7 +165,10 @@ function createAsphaltBumpTexture(anisotropy: number): THREE.CanvasTexture {
   return tex;
 }
 
-function createAsphaltRoughnessTexture(anisotropy: number): THREE.CanvasTexture {
+function createAsphaltRoughnessTexture(
+  anisotropy: number,
+  isMobile: boolean
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
@@ -173,7 +193,8 @@ function createAsphaltRoughnessTexture(anisotropy: number): THREE.CanvasTexture 
   ctx.fillRect(21, 0, 9, 512);
   ctx.fillRect(482, 0, 9, 512);
 
-  for (let i = 0; i < 6000; i++) {
+  const count = isMobile ? 2500 : 6000;
+  for (let i = 0; i < count; i++) {
     const v = 140 + Math.floor(Math.random() * 90);
     ctx.fillStyle = `rgb(${v},${v},${v})`;
     ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
@@ -339,7 +360,10 @@ function createBarkTexture(anisotropy: number): THREE.CanvasTexture {
   return tex;
 }
 
-function createTerrainDetailTexture(anisotropy: number): THREE.CanvasTexture {
+function createTerrainDetailTexture(
+  anisotropy: number,
+  isMobile: boolean
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
@@ -350,7 +374,8 @@ function createTerrainDetailTexture(anisotropy: number): THREE.CanvasTexture {
   ctx.fillRect(0, 0, 512, 512);
 
   // Subtle organic patches
-  for (let i = 0; i < 900; i++) {
+  const patchCount = isMobile ? 350 : 900;
+  for (let i = 0; i < patchCount; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
     const r = 3 + Math.random() * 11;
@@ -362,7 +387,8 @@ function createTerrainDetailTexture(anisotropy: number): THREE.CanvasTexture {
   }
 
   // Crisp grass/rock micro-grain
-  for (let i = 0; i < 16000; i++) {
+  const grainCount = isMobile ? 5000 : 16000;
+  for (let i = 0; i < grainCount; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
     const v = 185 + Math.floor(Math.random() * 70);
@@ -379,7 +405,10 @@ function createTerrainDetailTexture(anisotropy: number): THREE.CanvasTexture {
   return tex;
 }
 
-function createTerrainBumpTexture(anisotropy: number): THREE.CanvasTexture {
+function createTerrainBumpTexture(
+  anisotropy: number,
+  isMobile: boolean
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
@@ -387,7 +416,8 @@ function createTerrainBumpTexture(anisotropy: number): THREE.CanvasTexture {
   ctx.fillStyle = '#808080';
   ctx.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 18000; i++) {
+  const count = isMobile ? 5500 : 18000;
+  for (let i = 0; i < count; i++) {
     const v = 50 + Math.floor(Math.random() * 155);
     ctx.fillStyle = `rgb(${v},${v},${v})`;
     ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
@@ -402,7 +432,10 @@ function createTerrainBumpTexture(anisotropy: number): THREE.CanvasTexture {
   return tex;
 }
 
-function createRockBumpTexture(anisotropy: number): THREE.CanvasTexture {
+function createRockBumpTexture(
+  anisotropy: number,
+  isMobile: boolean
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -410,7 +443,8 @@ function createRockBumpTexture(anisotropy: number): THREE.CanvasTexture {
   ctx.fillStyle = '#808080';
   ctx.fillRect(0, 0, 256, 256);
 
-  for (let i = 0; i < 6500; i++) {
+  const count = isMobile ? 2200 : 6500;
+  for (let i = 0; i < count; i++) {
     const v = 40 + Math.floor(Math.random() * 175);
     ctx.fillStyle = `rgb(${v},${v},${v})`;
     ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);

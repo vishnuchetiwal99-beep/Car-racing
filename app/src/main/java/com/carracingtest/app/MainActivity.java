@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -12,6 +13,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -33,6 +35,9 @@ import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd;
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
 
@@ -64,7 +69,8 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#0d121c"));
-        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        // Keep LAYER_TYPE_NONE on hardware-accelerated window so WebGL renders directly on GPU surface
+        webView.setLayerType(View.LAYER_TYPE_NONE, null);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
@@ -94,13 +100,35 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                Uri url = request.getUrl();
+                WebResourceResponse response = assetLoader.shouldInterceptRequest(url);
+                if (response != null && url != null && "appassets.androidplatform.net".equals(url.getHost())) {
+                    String mime = resolveMimeType(url.getPath(), response.getMimeType());
+                    if (mime != null) {
+                        response.setMimeType(mime);
+                    }
+                    Map<String, String> headers = new HashMap<>();
+                    if (response.getResponseHeaders() != null) {
+                        headers.putAll(response.getResponseHeaders());
+                    }
+                    headers.put("Access-Control-Allow-Origin", "*");
+                    response.setResponseHeaders(headers);
+                }
+                return response;
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String host = request.getUrl().getHost();
                 return host != null && !host.equals("appassets.androidplatform.net");
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view != null) {
+                    view.loadUrl(APP_URL);
+                }
+                return true;
             }
         });
 
@@ -116,8 +144,23 @@ public class MainActivity extends Activity {
         setContentView(rootLayout);
         hideSystemBars();
 
-        initMobileAds();
         webView.loadUrl(APP_URL);
+        webView.postDelayed(this::initMobileAds, 350);
+    }
+
+    private static String resolveMimeType(String path, String fallback) {
+        if (path == null) return fallback;
+        String lower = path.toLowerCase(Locale.US);
+        if (lower.endsWith(".js") || lower.endsWith(".mjs")) return "application/javascript";
+        if (lower.endsWith(".css")) return "text/css";
+        if (lower.endsWith(".html") || lower.endsWith(".htm")) return "text/html";
+        if (lower.endsWith(".json")) return "application/json";
+        if (lower.endsWith(".svg")) return "image/svg+xml";
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".woff2")) return "font/woff2";
+        return fallback;
     }
 
     @Override
@@ -153,29 +196,37 @@ public class MainActivity extends Activity {
     private void initMobileAds() {
         if (adsInitialized) return;
         adsInitialized = true;
-        MobileAds.initialize(this, initializationStatus -> {
-            loadInterstitialInternal(DEFAULT_INTERSTITIAL_ID);
-            loadRewardedInternal(DEFAULT_REWARDED_ID);
-            loadRewardedInterstitialInternal(DEFAULT_REWARDED_INTERSTITIAL_ID);
-        });
+        try {
+            MobileAds.initialize(this, initializationStatus -> {
+                loadInterstitialInternal(DEFAULT_INTERSTITIAL_ID);
+                loadRewardedInternal(DEFAULT_REWARDED_ID);
+                loadRewardedInterstitialInternal(DEFAULT_REWARDED_INTERSTITIAL_ID);
+            });
+        } catch (Throwable ignored) {
+            // Do not block gameplay if Google Play Services / Ads SDK cannot initialize on device
+        }
     }
 
     private void showBannerInternal(String adUnitId) {
         String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_BANNER_ID : adUnitId;
         runOnUiThread(() -> {
-            if (bannerView == null) {
-                bannerView = new AdView(this);
-                bannerView.setAdSize(AdSize.BANNER);
-                bannerView.setAdUnitId(unitId);
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-                params.gravity = Gravity.CENTER_HORIZONTAL;
-                rootLayout.addView(bannerView, params);
-                bannerView.loadAd(new AdRequest.Builder().build());
+            try {
+                if (bannerView == null) {
+                    bannerView = new AdView(this);
+                    bannerView.setAdSize(AdSize.BANNER);
+                    bannerView.setAdUnitId(unitId);
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                    );
+                    params.gravity = Gravity.CENTER_HORIZONTAL;
+                    rootLayout.addView(bannerView, params);
+                    bannerView.loadAd(new AdRequest.Builder().build());
+                }
+                bannerView.setVisibility(View.VISIBLE);
+            } catch (Throwable ignored) {
+                // Keep UI clear if banner fails to initialize
             }
-            bannerView.setVisibility(View.VISIBLE);
         });
     }
 
@@ -189,62 +240,80 @@ public class MainActivity extends Activity {
 
     private void loadInterstitialInternal(String adUnitId) {
         String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_INTERSTITIAL_ID : adUnitId;
-        runOnUiThread(() -> InterstitialAd.load(
-                this,
-                unitId,
-                new AdRequest.Builder().build(),
-                new InterstitialAdLoadCallback() {
-                    @Override
-                    public void onAdLoaded(InterstitialAd ad) {
-                        interstitialAd = ad;
-                    }
+        runOnUiThread(() -> {
+            try {
+                InterstitialAd.load(
+                        this,
+                        unitId,
+                        new AdRequest.Builder().build(),
+                        new InterstitialAdLoadCallback() {
+                            @Override
+                            public void onAdLoaded(InterstitialAd ad) {
+                                interstitialAd = ad;
+                            }
 
-                    @Override
-                    public void onAdFailedToLoad(LoadAdError error) {
-                        interstitialAd = null;
-                    }
-                }
-        ));
+                            @Override
+                            public void onAdFailedToLoad(LoadAdError error) {
+                                interstitialAd = null;
+                            }
+                        }
+                );
+            } catch (Throwable ignored) {
+                interstitialAd = null;
+            }
+        });
     }
 
     private void loadRewardedInternal(String adUnitId) {
         String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_REWARDED_ID : adUnitId;
-        runOnUiThread(() -> RewardedAd.load(
-                this,
-                unitId,
-                new AdRequest.Builder().build(),
-                new RewardedAdLoadCallback() {
-                    @Override
-                    public void onAdLoaded(RewardedAd ad) {
-                        rewardedAd = ad;
-                    }
+        runOnUiThread(() -> {
+            try {
+                RewardedAd.load(
+                        this,
+                        unitId,
+                        new AdRequest.Builder().build(),
+                        new RewardedAdLoadCallback() {
+                            @Override
+                            public void onAdLoaded(RewardedAd ad) {
+                                rewardedAd = ad;
+                            }
 
-                    @Override
-                    public void onAdFailedToLoad(LoadAdError error) {
-                        rewardedAd = null;
-                    }
-                }
-        ));
+                            @Override
+                            public void onAdFailedToLoad(LoadAdError error) {
+                                rewardedAd = null;
+                            }
+                        }
+                );
+            } catch (Throwable ignored) {
+                rewardedAd = null;
+            }
+        });
     }
 
     private void loadRewardedInterstitialInternal(String adUnitId) {
         String unitId = (adUnitId == null || adUnitId.isEmpty()) ? DEFAULT_REWARDED_INTERSTITIAL_ID : adUnitId;
-        runOnUiThread(() -> RewardedInterstitialAd.load(
-                this,
-                unitId,
-                new AdRequest.Builder().build(),
-                new RewardedInterstitialAdLoadCallback() {
-                    @Override
-                    public void onAdLoaded(RewardedInterstitialAd ad) {
-                        rewardedInterstitialAd = ad;
-                    }
+        runOnUiThread(() -> {
+            try {
+                RewardedInterstitialAd.load(
+                        this,
+                        unitId,
+                        new AdRequest.Builder().build(),
+                        new RewardedInterstitialAdLoadCallback() {
+                            @Override
+                            public void onAdLoaded(RewardedInterstitialAd ad) {
+                                rewardedInterstitialAd = ad;
+                            }
 
-                    @Override
-                    public void onAdFailedToLoad(LoadAdError error) {
-                        rewardedInterstitialAd = null;
-                    }
-                }
-        ));
+                            @Override
+                            public void onAdFailedToLoad(LoadAdError error) {
+                                rewardedInterstitialAd = null;
+                            }
+                        }
+                );
+            } catch (Throwable ignored) {
+                rewardedInterstitialAd = null;
+            }
+        });
     }
 
     private class AndroidPlatformBridge {

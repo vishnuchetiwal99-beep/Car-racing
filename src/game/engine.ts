@@ -130,7 +130,7 @@ export class RaceEngine {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private sunLight: THREE.DirectionalLight;
-  private envRT: THREE.WebGLRenderTarget;
+  private envRT: THREE.WebGLRenderTarget | null = null;
   private maxAniso = 4;
   private elapsedSec = 0;
 
@@ -208,11 +208,20 @@ export class RaceEngine {
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl && !isMobileGpu,
-      powerPreference: isMobileGpu ? 'default' : 'high-performance',
-      stencil: false,
-    });
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: !this.isSoftwareGl && !isMobileGpu,
+        powerPreference: isMobileGpu ? 'default' : 'high-performance',
+        stencil: false,
+      });
+    } catch {
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        powerPreference: 'default',
+        stencil: false,
+        failIfMajorPerformanceCaveat: false,
+      });
+    }
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
@@ -239,9 +248,17 @@ export class RaceEngine {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, width / height, 0.3, 1250);
 
-    // Outdoor Alpine Sky + Sun + Valley PMREM reflections (clearcoat & chrome reflect real sky!)
-    this.envRT = this.buildAlpineEnvironmentMap();
-    this.scene.environment = this.envRT.texture;
+    // Outdoor Alpine Sky + Sun + Valley PMREM reflections (safe fallback if HalfFloat FBO is unsupported)
+    if (!this.isSoftwareGl) {
+      try {
+        this.envRT = this.buildAlpineEnvironmentMap();
+        if (this.envRT) {
+          this.scene.environment = this.envRT.texture;
+        }
+      } catch {
+        this.envRT = null;
+      }
+    }
 
     // Crisp Sunny Alpine 3-Point Rig (Warm Golden Key Sun + Cool Sky/Green Valley Fill + Back Rim)
     const hemi = new THREE.HemisphereLight(0x8cd0ff, 0x365e30, 0.88);
@@ -292,7 +309,7 @@ export class RaceEngine {
       ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy())
       : this.renderer.capabilities.getMaxAnisotropy();
     this.maxAniso = maxAniso;
-    this.textures = createProceduralTextures(maxAniso);
+    this.textures = createProceduralTextures(maxAniso, isMobileGpu);
     this.track = new AlpineTrack();
     this.heightAt = createTerrainHeightSampler(this.track);
     this.worldHandles = buildAlpineWorld(
@@ -1595,7 +1612,7 @@ export class RaceEngine {
     this.obstacles.dispose();
     this.worldHandles.dispose();
     disposeProceduralTextures(this.textures);
-    this.envRT.dispose();
+    this.envRT?.dispose();
 
     this.smokeGeo.dispose();
     this.smokeMat.dispose();

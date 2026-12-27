@@ -114,6 +114,7 @@ export default function App() {
   const [isMuted, setIsMuted] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [contextLost, setContextLost] = useState(false);
+  const [engineError, setEngineError] = useState<string | null>(null);
   const [isPortrait, setIsPortrait] = useState(() =>
     typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
   );
@@ -178,18 +179,28 @@ export default function App() {
     const container = mountRef.current;
     if (!container) return;
 
-    const engine = new RaceEngine({
-      container,
-      initialColorId: recordsRef.current.carColorId,
-      initialModelId: recordsRef.current.carModelId,
-      onHudUpdate: setHud,
-      onRaceFinish: handleRaceFinish,
-      onContextLostChange: setContextLost,
-    });
-    engineRef.current = engine;
+    let engine: RaceEngine | null = null;
+    try {
+      engine = new RaceEngine({
+        container,
+        initialColorId: recordsRef.current.carColorId,
+        initialModelId: recordsRef.current.carModelId,
+        onHudUpdate: setHud,
+        onRaceFinish: handleRaceFinish,
+        onContextLostChange: setContextLost,
+      });
+      engineRef.current = engine;
+      setEngineError(null);
+    } catch (err) {
+      setEngineError(
+        err instanceof Error
+          ? err.message
+          : '3D graphics could not start on this device.'
+      );
+    }
 
     return () => {
-      engine.dispose();
+      engine?.dispose();
       engineRef.current = null;
     };
   }, [handleRaceFinish]);
@@ -488,15 +499,23 @@ export default function App() {
         )}
       </div>
 
-      {contextLost && (
+      {(contextLost || engineError) && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#0d121c]/95 p-6 text-center">
           <div className="max-w-sm rounded-2xl border border-white/15 bg-slate-900 p-6">
             <h2 className="font-display text-xl font-bold text-white">
-              3D Graphics Context Paused
+              {engineError ? '3D Graphics Unavailable' : '3D Graphics Context Paused'}
             </h2>
             <p className="mt-2 text-sm text-slate-300">
-              WebGL rendering was interrupted by the browser. Reload the page to resume racing.
+              {engineError ??
+                'WebGL rendering was interrupted by the device. Tap Reload to resume racing.'}
             </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-4 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-slate-950"
+            >
+              Reload Game
+            </button>
           </div>
         </div>
       )}

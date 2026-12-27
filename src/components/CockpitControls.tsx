@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { CockpitTheme, getCockpitTheme } from './cockpitTheme';
 
 interface HardwareButtonProps {
@@ -11,46 +11,89 @@ interface HardwareButtonProps {
 
 function usePressBinding(onPressStart: () => void, onPressEnd: () => void) {
   const [pressed, setPressed] = useState(false);
-  const pointerIdRef = useRef<number | null>(null);
+  const touchIdRef = useRef<number | null>(null);
+  const mouseDownRef = useRef(false);
+  const lastTouchMsRef = useRef(0);
+  const onPressStartRef = useRef(onPressStart);
+  const onPressEndRef = useRef(onPressEnd);
+  onPressStartRef.current = onPressStart;
+  onPressEndRef.current = onPressEnd;
+
+  useEffect(() => {
+    const releaseMouse = () => {
+      if (!mouseDownRef.current) return;
+      mouseDownRef.current = false;
+      setPressed(false);
+      onPressEndRef.current();
+    };
+    const onBlur = () => {
+      if (touchIdRef.current !== null || mouseDownRef.current) {
+        touchIdRef.current = null;
+        mouseDownRef.current = false;
+        setPressed(false);
+        onPressEndRef.current();
+      }
+    };
+    window.addEventListener('mouseup', releaseMouse);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('mouseup', releaseMouse);
+      window.removeEventListener('blur', onBlur);
+      if (touchIdRef.current !== null || mouseDownRef.current) {
+        touchIdRef.current = null;
+        mouseDownRef.current = false;
+        onPressEndRef.current();
+      }
+    };
+  }, []);
 
   const handlers = {
-    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (pointerIdRef.current !== null) return;
+    onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => {
       e.preventDefault();
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // Ignore synthetic pointer events
-      }
-      pointerIdRef.current = e.pointerId;
+    },
+    onTouchStart: (e: React.TouchEvent<HTMLButtonElement>) => {
+      lastTouchMsRef.current = performance.now();
+      if (touchIdRef.current !== null) return;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      touchIdRef.current = t.identifier;
       setPressed(true);
-      onPressStart();
+      onPressStartRef.current();
     },
-    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (pointerIdRef.current !== e.pointerId) return;
-      e.preventDefault();
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
+    onTouchEnd: (e: React.TouchEvent<HTMLButtonElement>) => {
+      if (touchIdRef.current === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === touchIdRef.current) {
+          touchIdRef.current = null;
+          setPressed(false);
+          onPressEndRef.current();
+          return;
         }
-      } catch {
-        // Ignore release errors
       }
-      pointerIdRef.current = null;
-      setPressed(false);
-      onPressEnd();
     },
-    onPointerCancel: (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (pointerIdRef.current !== e.pointerId) return;
-      pointerIdRef.current = null;
-      setPressed(false);
-      onPressEnd();
+    onTouchCancel: (e: React.TouchEvent<HTMLButtonElement>) => {
+      if (touchIdRef.current === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === touchIdRef.current) {
+          touchIdRef.current = null;
+          setPressed(false);
+          onPressEndRef.current();
+          return;
+        }
+      }
     },
-    onLostPointerCapture: () => {
-      if (pointerIdRef.current === null) return;
-      pointerIdRef.current = null;
-      setPressed(false);
-      onPressEnd();
+    onMouseDown: (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (
+        e.button !== 0 ||
+        touchIdRef.current !== null ||
+        performance.now() - lastTouchMsRef.current < 500
+      ) {
+        return;
+      }
+      e.preventDefault();
+      mouseDownRef.current = true;
+      setPressed(true);
+      onPressStartRef.current();
     },
   };
 
