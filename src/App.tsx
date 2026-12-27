@@ -136,9 +136,14 @@ export default function App() {
   useEffect(() => {
     const updateOrientation = () => {
       setIsPortrait(window.innerHeight > window.innerWidth);
+      engineRef.current?.notifyResize();
     };
     window.addEventListener('resize', updateOrientation);
-    return () => window.removeEventListener('resize', updateOrientation);
+    window.visualViewport?.addEventListener('resize', updateOrientation);
+    return () => {
+      window.removeEventListener('resize', updateOrientation);
+      window.visualViewport?.removeEventListener('resize', updateOrientation);
+    };
   }, []);
 
   const handleRaceFinish = useCallback(

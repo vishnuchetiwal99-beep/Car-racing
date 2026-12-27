@@ -120,7 +120,7 @@ export const SteerPaddle3D: React.FC<
   const sizeClass =
     size === 'deck'
       ? 'h-[82px] w-[82px] sm:h-[98px] sm:w-[98px]'
-      : 'h-[76px] w-[76px] sm:h-[88px] sm:w-[88px] [@media(max-height:520px)]:h-[66px] [@media(max-height:520px)]:w-[66px]';
+      : 'h-[66px] w-[66px] sm:h-[88px] sm:w-[88px] [@media(max-height:520px)]:h-[62px] [@media(max-height:520px)]:w-[62px]';
 
   return (
     <button
@@ -268,7 +268,7 @@ export const AcceleratorPedal3D: React.FC<HardwareButtonProps> = ({
   const sizeClass =
     size === 'deck'
       ? 'h-[118px] w-[72px] sm:h-[146px] sm:w-[88px]'
-      : 'h-[112px] w-[66px] sm:h-[132px] sm:w-[78px] [@media(max-height:520px)]:h-[96px] [@media(max-height:520px)]:w-[58px]';
+      : 'h-[94px] w-[56px] sm:h-[132px] sm:w-[78px] [@media(max-height:520px)]:h-[88px] [@media(max-height:520px)]:w-[54px]';
 
   // 2 columns x 3 rows of deep recessed circular cutouts following the pedal's slight slant
   const holes = [
@@ -482,7 +482,7 @@ export const BrakePedal3D: React.FC<HardwareButtonProps> = ({
   const sizeClass =
     size === 'deck'
       ? 'h-[80px] w-[76px] sm:h-[98px] sm:w-[92px]'
-      : 'h-[76px] w-[72px] sm:h-[90px] sm:w-[84px] [@media(max-height:520px)]:h-[68px] [@media(max-height:520px)]:w-[64px]';
+      : 'h-[66px] w-[62px] sm:h-[90px] sm:w-[84px] [@media(max-height:520px)]:h-[64px] [@media(max-height:520px)]:w-[60px]';
 
   const holes = [
     { cx: 31, cy: 36 },
@@ -686,7 +686,7 @@ export const DriftLever3D: React.FC<HardwareButtonProps> = ({
   const sizeClass =
     size === 'deck'
       ? 'h-[62px] w-[62px] sm:h-[102px] sm:w-[72px]'
-      : 'h-[80px] w-[58px] sm:h-[94px] sm:w-[68px] [@media(max-height:520px)]:h-[72px] [@media(max-height:520px)]:w-[50px]';
+      : 'h-[70px] w-[46px] sm:h-[94px] sm:w-[68px] [@media(max-height:520px)]:h-[66px] [@media(max-height:520px)]:w-[46px]';
 
   return (
     <button

@@ -778,13 +778,13 @@ export const SteeringHandle: React.FC<SteeringHandleProps> = ({
         onMouseDown={handleMouseDown}
         className={`relative flex ${
           compact
-            ? 'h-[154px] w-[154px] sm:h-[180px] sm:w-[180px] [@media(max-height:520px)]:h-[124px] [@media(max-height:520px)]:w-[124px]'
-            : 'h-[172px] w-[172px] sm:h-[196px] sm:w-[196px] [@media(max-height:520px)]:h-[128px] [@media(max-height:520px)]:w-[128px]'
+            ? 'h-[132px] w-[132px] sm:h-[168px] sm:w-[168px] [@media(max-height:520px)]:h-[114px] [@media(max-height:520px)]:w-[114px]'
+            : 'h-[136px] w-[136px] sm:h-[188px] sm:w-[188px] [@media(max-height:520px)]:h-[118px] [@media(max-height:520px)]:w-[118px]'
         } items-center justify-center rounded-full touch-none select-none cursor-grab active:cursor-grabbing`}
       >
         {/* Subtle Base Dish */}
         <div
-          className="pointer-events-none absolute inset-2 rounded-full border transition-colors"
+          className="pointer-events-none absolute inset-1.5 sm:inset-2 rounded-full border transition-colors"
           style={{
             borderColor: isDragging ? theme.accentCss : 'rgba(255,255,255,0.12)',
             backgroundColor: 'rgba(5,7,11,0.34)',
@@ -799,8 +799,8 @@ export const SteeringHandle: React.FC<SteeringHandleProps> = ({
           ref={wheelVisualRef}
           className={`pointer-events-none will-change-transform ${
             compact
-              ? 'h-[148px] w-[148px] sm:h-[172px] sm:w-[172px] [@media(max-height:520px)]:h-[118px] [@media(max-height:520px)]:w-[118px]'
-              : 'h-[164px] w-[164px] sm:h-[188px] sm:w-[188px] [@media(max-height:520px)]:h-[122px] [@media(max-height:520px)]:w-[122px]'
+              ? 'h-[126px] w-[126px] sm:h-[160px] sm:w-[160px] [@media(max-height:520px)]:h-[108px] [@media(max-height:520px)]:w-[108px]'
+              : 'h-[130px] w-[130px] sm:h-[180px] sm:w-[180px] [@media(max-height:520px)]:h-[112px] [@media(max-height:520px)]:w-[112px]'
           }`}
           style={{
             transform: 'translate3d(0,0,0) rotate(0deg)',

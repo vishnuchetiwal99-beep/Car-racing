@@ -128,7 +128,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
       className={`pointer-events-none absolute inset-0 z-10 flex flex-col justify-between ${
         isHalfScreen
           ? 'p-2.5 sm:p-4'
-          : 'p-3 sm:p-5 [@media(max-height:520px)]:p-2'
+          : 'p-2.5 sm:p-5 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:pt-2 [@media(max-height:520px)]:pb-3'
       }`}
     >
       {/* Subtle red impact vignette on obstacle hit */}
@@ -310,7 +310,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
           {!isHalfScreen && (
             <div className="hidden sm:block rounded-xl border border-white/12 bg-[#0d121c]/88 p-2 [@media(max-height:520px)]:p-1.5 shadow-lg">
               <svg
-                className="h-[116px] w-[116px] [@media(max-height:520px)]:h-[74px] [@media(max-height:520px)]:w-[74px]"
+                className="h-[116px] w-[116px] [@media(max-height:520px)]:h-[64px] [@media(max-height:520px)]:w-[64px]"
                 viewBox="0 0 136 136"
                 aria-label="Track Minimap"
               >
@@ -403,7 +403,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
             }`}
           >
             <div
-              className={`pointer-events-auto order-2 sm:order-1 items-end gap-2 sm:gap-2.5 touch-none select-none ${touchContainerClass} ${
+              className={`pointer-events-auto order-2 sm:order-1 items-end gap-1.5 sm:gap-2.5 touch-none select-none ${touchContainerClass} ${
                 isRightSteering ? 'flex-row-reverse' : 'flex-row'
               }`}
             >
@@ -430,13 +430,13 @@ export const RaceHud: React.FC<RaceHudProps> = ({
               />
             </div>
 
-            <div className="pointer-events-auto order-1 sm:order-2 min-w-[144px] sm:min-w-[190px] [@media(max-height:520px)]:min-w-[132px] rounded-xl border border-white/12 bg-[#0d121c]/88 px-3 py-2 sm:px-4 sm:py-3 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1.5 shadow-lg">
-              <div className="flex items-end justify-between gap-4 [@media(max-height:520px)]:gap-2.5">
+            <div className="pointer-events-auto order-1 sm:order-2 min-w-[132px] sm:min-w-[190px] [@media(max-height:520px)]:min-w-[122px] rounded-xl border border-white/12 bg-[#0d121c]/88 px-2.5 py-1.5 sm:px-4 sm:py-3 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1.5 shadow-lg">
+              <div className="flex items-end justify-between gap-3 sm:gap-4 [@media(max-height:520px)]:gap-2">
                 <div>
-                  <div className="font-display tabular-nums text-3xl sm:text-4xl [@media(max-height:520px)]:text-2xl leading-none font-bold text-white">
+                  <div className="font-display tabular-nums text-2xl sm:text-4xl [@media(max-height:520px)]:text-2xl leading-none font-bold text-white">
                     {hud.speedKmh}
                   </div>
-                  <div className="mt-1 [@media(max-height:520px)]:mt-0.5 text-[10px] sm:text-[11px] font-medium tracking-wider text-slate-400">
+                  <div className="mt-0.5 sm:mt-1 text-[10px] sm:text-[11px] font-medium tracking-wider text-slate-400">
                     KM/H
                   </div>
                 </div>
@@ -444,7 +444,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
                 <div className="text-right">
                   <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Gear</div>
                   <div
-                    className="font-display tabular-nums text-xl sm:text-2xl [@media(max-height:520px)]:text-lg leading-none font-bold"
+                    className="font-display tabular-nums text-lg sm:text-2xl [@media(max-height:520px)]:text-lg leading-none font-bold"
                     style={{ color: cockpitTheme.accentCss }}
                   >
                     {hud.gear}
