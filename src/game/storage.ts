@@ -18,7 +18,7 @@ const DEFAULT_RECORDS: SavedRecords = {
   totalRaces: 0,
   carColorId: CAR_FINISHES[0].id,
   carModelId: SUPERCAR_MODELS[0].id,
-  screenLayout: 'half-screen',
+  screenLayout: 'fullscreen',
   touchControlMode: 'buttons',
   touchVisibilityMode: 'auto',
   steeringSide: 'left',
@@ -38,7 +38,6 @@ export function loadSavedRecords(): SavedRecords {
       ? (parsed.carModelId as SupercarModelId)
       : DEFAULT_RECORDS.carModelId;
     const validScreenLayout: ScreenLayoutMode =
-      parsed.screenLayout === 'half-screen' ||
       parsed.screenLayout === 'landscape' ||
       parsed.screenLayout === 'fullscreen'
         ? parsed.screenLayout

@@ -103,6 +103,13 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
+function detectMobileGpu(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const win = window as { AndroidAdMob?: unknown; AndroidPlatform?: unknown };
+  if (win.AndroidAdMob !== undefined || win.AndroidPlatform !== undefined) return true;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
 function normalizeAngle(a: number): number {
   while (a > Math.PI) a -= Math.PI * 2;
   while (a < -Math.PI) a += Math.PI * 2;
@@ -197,22 +204,30 @@ export class RaceEngine {
     this.onContextLostChange = options.onContextLostChange;
 
     this.isSoftwareGl = detectSoftwareWebGL();
+    const isMobileGpu = detectMobileGpu();
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
+      antialias: !this.isSoftwareGl && !isMobileGpu,
+      powerPreference: isMobileGpu ? 'default' : 'high-performance',
+      stencil: false,
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2)
+      this.isSoftwareGl
+        ? 1
+        : isMobileGpu
+        ? Math.min(window.devicePixelRatio || 1, 1.35)
+        : Math.min(window.devicePixelRatio || 1, 2)
     );
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = isMobileGpu
+      ? THREE.PCFShadowMap
+      : THREE.PCFSoftShadowMap;
     this.container.appendChild(this.renderer.domElement);
 
     this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost);
@@ -235,8 +250,8 @@ export class RaceEngine {
     const sun = new THREE.DirectionalLight(0xfff0d1, 2.35);
     sun.position.set(85, 130, 65);
     sun.castShadow = !this.isSoftwareGl;
-    sun.shadow.mapSize.width = 2048;
-    sun.shadow.mapSize.height = 2048;
+    sun.shadow.mapSize.width = isMobileGpu ? 1024 : 2048;
+    sun.shadow.mapSize.height = isMobileGpu ? 1024 : 2048;
     sun.shadow.camera.near = 10;
     sun.shadow.camera.far = 310;
     const d = 52;
@@ -254,11 +269,11 @@ export class RaceEngine {
     rim.position.set(-90, 48, -80);
     this.scene.add(rim);
 
-    // GPU-only subtle HDR Bloom & ACES OutputPass (skipped cleanly on software WebGL)
-    if (!this.isSoftwareGl) {
+    // Desktop GPU subtle HDR Bloom & ACES OutputPass (skipped on mobile WebView / software GL for 60 FPS stability)
+    if (!this.isSoftwareGl && !isMobileGpu) {
       const composer = new EffectComposer(this.renderer);
       composer.setSize(width, height);
-      composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       composer.addPass(new RenderPass(this.scene, this.camera));
       const bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(1, Math.floor(width / 2)), Math.max(1, Math.floor(height / 2))),
@@ -273,7 +288,9 @@ export class RaceEngine {
     }
 
     // Build Procedural Textures, Track, Alpine Terrain, Forest & Obstacles
-    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    const maxAniso = isMobileGpu
+      ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy())
+      : this.renderer.capabilities.getMaxAnisotropy();
     this.maxAniso = maxAniso;
     this.textures = createProceduralTextures(maxAniso);
     this.track = new AlpineTrack();
@@ -318,7 +335,7 @@ export class RaceEngine {
     this.createRacers(options.initialColorId, options.initialModelId);
     this.resetGridPositions();
 
-    if (!this.isSoftwareGl) {
+    if (!this.isSoftwareGl && !isMobileGpu) {
       this.renderer.compile(this.scene, this.camera);
     }
 

@@ -1,5 +1,6 @@
-# Keep WebView JavaScript bridge methods intact under R8 minification
--keepclassmembers class com.carracingtest.app.MainActivity$AndroidAdMobBridge {
+# Keep WebView JavaScript bridge classes and methods intact under R8 minification
+-keep class com.carracingtest.app.MainActivity$* { *; }
+-keepclassmembers class com.carracingtest.app.MainActivity$* {
     @android.webkit.JavascriptInterface <methods>;
 }
 -keepattributes JavascriptInterface

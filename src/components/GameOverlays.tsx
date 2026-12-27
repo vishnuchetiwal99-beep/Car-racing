@@ -74,7 +74,7 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
 }) => {
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-start p-3 sm:p-7 lg:p-9">
-      <div className="pointer-events-auto max-h-[calc(100%-1.5rem)] w-full max-w-[404px] overflow-y-auto rounded-2xl border border-white/14 bg-[#0d121c]/90 p-4 sm:p-5 shadow-2xl">
+      <div className="pointer-events-auto max-h-[calc(100%-1.5rem)] w-full max-w-[404px] overflow-y-auto touch-pan-y rounded-2xl border border-white/14 bg-[#0d121c]/90 p-4 sm:p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium tracking-wide text-amber-400">
@@ -323,7 +323,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
 }) => {
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4">
-      <div className="max-h-[calc(100%-1.5rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
+      <div className="max-h-[calc(100%-1.5rem)] w-full max-w-sm overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
         <h2 className="font-display text-2xl font-bold text-white">Race Paused</h2>
         <p className="mt-1 text-xs text-slate-400">
           Sarika and the pack are waiting on the mountain pass.
@@ -425,7 +425,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-4">
-      <div className="max-h-[calc(100%-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
+      <div className="max-h-[calc(100%-2rem)] w-full max-w-md overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Settings className="h-5 w-5 text-amber-400" />
@@ -447,7 +447,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             Phone Screen Layout
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Play Half Screen (3D road above, touch pad below) or rotate horizontally (Aada).
+            Choose Aada (Landscape) or Full Screen view.
           </p>
           <div className="mt-2.5 grid grid-cols-2 gap-2">
             {LAYOUT_OPTIONS.filter((opt) => opt.id !== 'half-screen').map((opt) => {
@@ -680,7 +680,7 @@ export const FinishModal: React.FC<FinishModalProps> = ({
 
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[calc(100%-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
+      <div className="max-h-[calc(100%-1.5rem)] w-full max-w-md overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             {wonFirst ? (

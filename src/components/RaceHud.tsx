@@ -4,9 +4,9 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  Maximize2,
   Pause,
   RotateCcw,
-  Rows2,
   Settings,
   Smartphone,
   Volume2,
@@ -94,7 +94,9 @@ export const RaceHud: React.FC<RaceHudProps> = ({
       const coarse =
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(pointer: coarse)').matches;
-      setIsTouchDevice(coarse || navigator.maxTouchPoints > 0);
+      setIsTouchDevice(
+        coarse || navigator.maxTouchPoints > 0 || 'ontouchstart' in window
+      );
     };
     checkTouch();
     window.addEventListener('resize', checkTouch);
@@ -243,13 +245,13 @@ export const RaceHud: React.FC<RaceHudProps> = ({
               type="button"
               onClick={() =>
                 onSelectScreenLayout(
-                  screenLayout === 'half-screen' ? 'landscape' : 'half-screen'
+                  screenLayout === 'landscape' ? 'fullscreen' : 'landscape'
                 )
               }
               title={
-                screenLayout === 'half-screen'
-                  ? 'Switch to Aada (Landscape)'
-                  : 'Switch to Half Screen'
+                screenLayout === 'landscape'
+                  ? 'Switch to Full Screen'
+                  : 'Switch to Aada (Landscape)'
               }
               className={`flex h-8 sm:h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 screenLayout === 'landscape'
@@ -257,15 +259,15 @@ export const RaceHud: React.FC<RaceHudProps> = ({
                   : 'text-slate-200 hover:bg-white/10 hover:text-white'
               }`}
             >
-              {screenLayout === 'half-screen' ? (
+              {screenLayout === 'landscape' ? (
                 <>
-                  <Smartphone className="h-3.5 w-3.5 rotate-90 text-amber-400" />
-                  <span className="hidden sm:inline">Aada</span>
+                  <Maximize2 className="h-3.5 w-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">Full</span>
                 </>
               ) : (
                 <>
-                  <Rows2 className="h-3.5 w-3.5 text-amber-400" />
-                  <span className="hidden sm:inline">Half</span>
+                  <Smartphone className="h-3.5 w-3.5 rotate-90 text-amber-400" />
+                  <span className="hidden sm:inline">Aada</span>
                 </>
               )}
             </button>

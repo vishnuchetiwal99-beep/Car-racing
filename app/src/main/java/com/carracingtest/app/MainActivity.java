@@ -2,10 +2,15 @@ package com.carracingtest.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -13,7 +18,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import androidx.webkit.WebViewAssetLoader;
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
@@ -37,13 +42,13 @@ public class MainActivity extends Activity {
     private static final String DEFAULT_REWARDED_ID = "ca-app-pub-7281786492717514/6846924305";
     private static final String DEFAULT_REWARDED_INTERSTITIAL_ID = "ca-app-pub-7281786492717514/7585290909";
 
-    private FrameLayout rootLayout;
+    private LinearLayout rootLayout;
     private WebView webView;
     private AdView bannerView;
 
-    private InterstitialAd interstitialAd;
-    private RewardedAd rewardedAd;
-    private RewardedInterstitialAd rewardedInterstitialAd;
+    private volatile InterstitialAd interstitialAd;
+    private volatile RewardedAd rewardedAd;
+    private volatile RewardedInterstitialAd rewardedInterstitialAd;
     private boolean adsInitialized = false;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -51,11 +56,21 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        rootLayout = new FrameLayout(this);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        rootLayout = new LinearLayout(this);
+        rootLayout.setOrientation(LinearLayout.VERTICAL);
         rootLayout.setBackgroundColor(Color.parseColor("#0d121c"));
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#0d121c"));
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
+        webView.setHapticFeedbackEnabled(false);
+        webView.setLongClickable(false);
+        webView.setOnLongClickListener(v -> true);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -66,7 +81,10 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUseWideViewPort(true);
-        settings.setLoadWithOverviewMode(true);
+        settings.setLoadWithOverviewMode(false);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
 
         final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -87,18 +105,49 @@ public class MainActivity extends Activity {
         });
 
         webView.addJavascriptInterface(new AndroidAdMobBridge(), "AndroidAdMob");
+        webView.addJavascriptInterface(new AndroidPlatformBridge(), "AndroidPlatform");
 
-        rootLayout.addView(
-                webView,
-                new FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT
-                )
+        LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1.0f
         );
+        rootLayout.addView(webView, webParams);
         setContentView(rootLayout);
+        hideSystemBars();
 
         initMobileAds();
         webView.loadUrl(APP_URL);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            hideSystemBars();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                );
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+            );
+        }
     }
 
     private void initMobileAds() {
@@ -118,11 +167,11 @@ public class MainActivity extends Activity {
                 bannerView = new AdView(this);
                 bannerView.setAdSize(AdSize.BANNER);
                 bannerView.setAdUnitId(unitId);
-                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
                 );
+                params.gravity = Gravity.CENTER_HORIZONTAL;
                 rootLayout.addView(bannerView, params);
                 bannerView.loadAd(new AdRequest.Builder().build());
             }
@@ -196,6 +245,26 @@ public class MainActivity extends Activity {
                     }
                 }
         ));
+    }
+
+    private class AndroidPlatformBridge {
+
+        @JavascriptInterface
+        public void setLandscape(boolean landscape) {
+            runOnUiThread(() -> {
+                setRequestedOrientation(
+                        landscape
+                                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                );
+                hideSystemBars();
+            });
+        }
+
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(MainActivity.this::finish);
+        }
     }
 
     private class AndroidAdMobBridge {
@@ -322,6 +391,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        hideSystemBars();
         if (bannerView != null) bannerView.resume();
         if (webView != null) webView.onResume();
     }
@@ -349,8 +419,19 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "(function(){if(window.__onAndroidBack){return window.__onAndroidBack();}return false;})()",
+                    value -> {
+                        if (!"true".equals(value)) {
+                            if (webView != null && webView.canGoBack()) {
+                                webView.goBack();
+                            } else {
+                                finish();
+                            }
+                        }
+                    }
+            );
         } else {
             super.onBackPressed();
         }

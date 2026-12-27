@@ -55,8 +55,27 @@ const INITIAL_HUD: HudSnapshot = {
   sarikaDeltaMeters: 0,
 };
 
+interface AndroidPlatformBridge {
+  setLandscape?: (landscape: boolean) => void;
+  exitApp?: () => void;
+}
+
+declare global {
+  interface Window {
+    AndroidPlatform?: AndroidPlatformBridge;
+    __onAndroidBack?: () => boolean;
+  }
+}
+
 function tryLockLandscapeOrientation(enable: boolean): void {
   try {
+    const androidPlatform =
+      typeof window !== 'undefined' ? window.AndroidPlatform : undefined;
+    if (androidPlatform?.setLandscape) {
+      androidPlatform.setLandscape(enable);
+      return;
+    }
+
     const orientationApi = screen.orientation as ScreenOrientation & {
       lock?: (orientation: string) => Promise<void>;
       unlock?: () => void;
@@ -105,7 +124,10 @@ export default function App() {
     isNewBestRace: boolean;
   } | null>(null);
 
-  const rotated90 = records.screenLayout === 'landscape' && isPortrait;
+  const hasNativeOrientation =
+    typeof window !== 'undefined' && Boolean(window.AndroidPlatform?.setLandscape);
+  const rotated90 =
+    records.screenLayout === 'landscape' && isPortrait && !hasNativeOrientation;
   const showHalfScreenDeck =
     records.screenLayout === 'half-screen' &&
     (hud.phase === 'countdown' || hud.phase === 'racing' || hud.phase === 'paused');
@@ -172,9 +194,12 @@ export default function App() {
     };
   }, [handleRaceFinish]);
 
-  // Initialize native AdMob bridge once when running inside a Capacitor/Android wrapper
+  // Initialize native AdMob bridge and saved orientation once on launch
   useEffect(() => {
     void initAdMob();
+    if (recordsRef.current.screenLayout === 'landscape') {
+      tryLockLandscapeOrientation(true);
+    }
   }, []);
 
   // Keep banner ads strictly on non-driving screens so controls and road stay clear
@@ -389,6 +414,29 @@ export default function App() {
     }
     setSettingsOpen(true);
   }, [hud.phase]);
+
+  // Handle Android hardware Back button cleanly instead of closing the app mid-race
+  useEffect(() => {
+    window.__onAndroidBack = () => {
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return true;
+      }
+      if (hud.phase === 'racing' || hud.phase === 'paused') {
+        engineRef.current?.togglePause();
+        return true;
+      }
+      if (hud.phase === 'finished') {
+        setFinishSummary(null);
+        engineRef.current?.returnToMenu();
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete window.__onAndroidBack;
+    };
+  }, [settingsOpen, hud.phase]);
 
   return (
     <div
