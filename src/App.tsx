@@ -14,7 +14,6 @@ import {
   showBannerAd,
   showInterstitialAd,
   showRewardedAd,
-  showRewardedInterstitialAd,
 } from './game/admob';
 import { RaceEngine, TOTAL_LAPS } from './game/engine';
 import { loadSavedRecords, saveRecords } from './game/storage';
@@ -64,6 +63,9 @@ declare global {
   interface Window {
     AndroidPlatform?: AndroidPlatformBridge;
     __onAndroidBack?: () => boolean;
+    __onAppBackground?: () => void;
+    __onAppForeground?: () => void;
+    __onAdMobRewardEarned?: () => void;
   }
 }
 
@@ -124,6 +126,9 @@ export default function App() {
     totalRaceMs: number;
     isNewBestRace: boolean;
   } | null>(null);
+  const [rewardNitroReady, setRewardNitroReady] = useState(false);
+  const rewardNitroRef = useRef(false);
+  rewardNitroRef.current = rewardNitroReady;
 
   const hasNativeOrientation =
     typeof window !== 'undefined' && Boolean(window.AndroidPlatform?.setLandscape);
@@ -216,6 +221,38 @@ export default function App() {
     if (recordsRef.current.screenLayout === 'landscape') {
       tryLockLandscapeOrientation(true);
     }
+  }, []);
+
+  // Pause audio & racing cleanly when backgrounded, locked, or showing a full-screen ad
+  useEffect(() => {
+    const handleBackground = () => {
+      engineRef.current?.pauseIfRacing();
+      engineRef.current?.suspendAudio();
+    };
+    const handleForeground = () => {
+      engineRef.current?.resumeAudio();
+    };
+    const handleVisibility = () => {
+      if (document.hidden) {
+        handleBackground();
+      } else {
+        handleForeground();
+      }
+    };
+    window.__onAppBackground = handleBackground;
+    window.__onAppForeground = handleForeground;
+    window.__onAdMobRewardEarned = () => {
+      setRewardNitroReady(true);
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handleBackground);
+    return () => {
+      delete window.__onAppBackground;
+      delete window.__onAppForeground;
+      delete window.__onAdMobRewardEarned;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handleBackground);
+    };
   }, []);
 
   // Keep banner ads strictly on non-driving screens so controls and road stay clear
@@ -345,13 +382,11 @@ export default function App() {
       tryLockLandscapeOrientation(true);
     }
     engineRef.current?.startRace();
+    if (rewardNitroRef.current) {
+      setRewardNitroReady(false);
+      engineRef.current?.grantFullNitroStart();
+    }
   }, []);
-
-  const handleRaceAgainWithAd = useCallback(() => {
-    void showRewardedInterstitialAd().finally(() => {
-      handleStartRace();
-    });
-  }, [handleStartRace]);
 
   const handleWatchRewardedAd = useCallback(() => {
     void showRewardedAd();
@@ -579,8 +614,9 @@ export default function App() {
           totalRaceMs={finishSummary.totalRaceMs}
           isNewBestRace={finishSummary.isNewBestRace}
           showRewardedButton={isNativeAdMobAvailable()}
+          rewardEarned={rewardNitroReady}
           onWatchRewardedAd={handleWatchRewardedAd}
-          onRaceAgain={isNativeAdMobAvailable() ? handleRaceAgainWithAd : handleStartRace}
+          onRaceAgain={handleStartRace}
           onBackToMenu={handleBackToMenu}
         />
       )}

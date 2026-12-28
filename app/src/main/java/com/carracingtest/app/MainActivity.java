@@ -249,6 +249,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void notifyWebEvent(String jsCall) {
+        if (webView == null || isFinishing() || isDestroyed()) return;
+        runOnUiThread(() -> {
+            try {
+                if (webView != null && !isFinishing() && !isDestroyed()) {
+                    webView.evaluateJavascript(jsCall, null);
+                }
+            } catch (Throwable ignored) {
+                // Safe ignore during teardown
+            }
+        });
+    }
+
     @SuppressWarnings("deprecation")
     private void hideSystemBars() {
         try {
@@ -488,12 +501,19 @@ public class MainActivity extends Activity {
                     if (ad != null) {
                         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
                             @Override
+                            public void onAdShowedFullScreenContent() {
+                                notifyWebEvent("(function(){if(window.__onAppBackground){window.__onAppBackground();}})()");
+                            }
+
+                            @Override
                             public void onAdDismissedFullScreenContent() {
+                                notifyWebEvent("(function(){if(window.__onAppForeground){window.__onAppForeground();}})()");
                                 loadInterstitialInternal(unitId);
                             }
 
                             @Override
                             public void onAdFailedToShowFullScreenContent(AdError error) {
+                                notifyWebEvent("(function(){if(window.__onAppForeground){window.__onAppForeground();}})()");
                                 loadInterstitialInternal(unitId);
                             }
                         });
@@ -526,18 +546,25 @@ public class MainActivity extends Activity {
                     if (ad != null) {
                         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
                             @Override
+                            public void onAdShowedFullScreenContent() {
+                                notifyWebEvent("(function(){if(window.__onAppBackground){window.__onAppBackground();}})()");
+                            }
+
+                            @Override
                             public void onAdDismissedFullScreenContent() {
+                                notifyWebEvent("(function(){if(window.__onAppForeground){window.__onAppForeground();}})()");
                                 loadRewardedInternal(unitId);
                             }
 
                             @Override
                             public void onAdFailedToShowFullScreenContent(AdError error) {
+                                notifyWebEvent("(function(){if(window.__onAppForeground){window.__onAppForeground();}})()");
                                 loadRewardedInternal(unitId);
                             }
                         });
-                        ad.show(MainActivity.this, rewardItem -> {
-                            // Reward granted via native AdMob callback
-                        });
+                        ad.show(MainActivity.this, rewardItem ->
+                                notifyWebEvent("(function(){if(window.__onAdMobRewardEarned){window.__onAdMobRewardEarned();}})()")
+                        );
                     }
                 } catch (Throwable ignored) {
                     // Keep gameplay unaffected
@@ -566,18 +593,25 @@ public class MainActivity extends Activity {
                     if (ad != null) {
                         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
                             @Override
+                            public void onAdShowedFullScreenContent() {
+                                notifyWebEvent("(function(){if(window.__onAppBackground){window.__onAppBackground();}})()");
+                            }
+
+                            @Override
                             public void onAdDismissedFullScreenContent() {
+                                notifyWebEvent("(function(){if(window.__onAppForeground){window.__onAppForeground();}})()");
                                 loadRewardedInterstitialInternal(unitId);
                             }
 
                             @Override
                             public void onAdFailedToShowFullScreenContent(AdError error) {
+                                notifyWebEvent("(function(){if(window.__onAppForeground){window.__onAppForeground();}})()");
                                 loadRewardedInterstitialInternal(unitId);
                             }
                         });
-                        ad.show(MainActivity.this, rewardItem -> {
-                            // Reward granted via native AdMob callback
-                        });
+                        ad.show(MainActivity.this, rewardItem ->
+                                notifyWebEvent("(function(){if(window.__onAdMobRewardEarned){window.__onAdMobRewardEarned();}})()")
+                        );
                     }
                 } catch (Throwable ignored) {
                     // Keep gameplay unaffected
@@ -593,7 +627,13 @@ public class MainActivity extends Activity {
         hideSystemBars();
         try {
             if (bannerView != null) bannerView.resume();
-            if (webView != null) webView.onResume();
+            if (webView != null) {
+                webView.onResume();
+                webView.evaluateJavascript(
+                        "(function(){if(window.__onAppForeground){window.__onAppForeground();}})()",
+                        null
+                );
+            }
         } catch (Throwable ignored) {
             // Safe ignore
         }
@@ -603,7 +643,13 @@ public class MainActivity extends Activity {
     protected void onPause() {
         try {
             if (bannerView != null) bannerView.pause();
-            if (webView != null) webView.onPause();
+            if (webView != null) {
+                webView.evaluateJavascript(
+                        "(function(){if(window.__onAppBackground){window.__onAppBackground();}})()",
+                        null
+                );
+                webView.onPause();
+            }
         } catch (Throwable ignored) {
             // Safe ignore
         }

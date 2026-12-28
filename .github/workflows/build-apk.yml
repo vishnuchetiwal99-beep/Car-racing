@@ -106,6 +106,17 @@ jobs:
             exit 1
           fi
 
+      - name: Verify and clean bundled web assets
+        run: |
+          set -euo pipefail
+          rm -rf app/src/main/assets/assets/aistudio
+          if [ ! -f "app/src/main/assets/index.html" ] || [ ! -s "app/src/main/assets/index.html" ]; then
+            echo "::error::Bundled web app missing at app/src/main/assets/index.html"
+            exit 1
+          fi
+          echo "Verified clean web assets:"
+          du -sh app/src/main/assets
+
       - name: Build signed Release APK and Play Store AAB
         env:
           APP_VERSION_CODE: ${{ github.run_number }}

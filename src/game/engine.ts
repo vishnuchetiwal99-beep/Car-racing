@@ -692,6 +692,34 @@ export class RaceEngine {
     return this.audio.isMuted();
   }
 
+  public suspendAudio(): void {
+    this.audio.suspend();
+  }
+
+  public resumeAudio(): void {
+    this.audio.resume();
+  }
+
+  public pauseIfRacing(): void {
+    if (this.phase === 'racing') {
+      this.phase = 'paused';
+      this.clearInputs();
+      this.audio.updateDriving(false, 0, 0, 0, false);
+      this.emitHud();
+    } else {
+      this.clearInputs();
+      this.audio.updateDriving(false, 0, 0, 0, false);
+    }
+  }
+
+  public grantFullNitroStart(): void {
+    if (this.playerRacer) {
+      this.playerRacer.driftCharge = 100;
+      this.showAlert('Bonus Nitro Ready!', 2.2);
+      this.emitHud();
+    }
+  }
+
   public notifyResize(): void {
     this.handleResize();
   }

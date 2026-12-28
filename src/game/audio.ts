@@ -21,6 +21,27 @@ export class RaceAudioEngine {
     }
   }
 
+  public suspend(): void {
+    try {
+      this.updateDriving(false, 0, 0, 0, false);
+      if (this.ctx && this.ctx.state === 'running') {
+        void this.ctx.suspend();
+      }
+    } catch {
+      // Ignore AudioContext state restriction
+    }
+  }
+
+  public resume(): void {
+    try {
+      if (this.ctx && this.ctx.state === 'suspended' && !this.muted) {
+        void this.ctx.resume();
+      }
+    } catch {
+      // Ignore AudioContext state restriction
+    }
+  }
+
   public unlock(): void {
     if (this.initialized) {
       if (this.ctx && this.ctx.state === 'suspended') {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Camera,
   Disc,
@@ -7,8 +7,8 @@ import {
   Maximize2,
   Play,
   RotateCcw,
-  Rows2,
   Settings,
+  ShieldCheck,
   Smartphone,
   Trophy,
   Volume2,
@@ -423,6 +423,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleMute,
   onClose,
 }) => {
+  const [showPrivacy, setShowPrivacy] = useState(false);
+
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-4">
       <div className="max-h-[calc(100%-2rem)] w-full max-w-md overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
@@ -634,6 +636,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
+        {/* Privacy & App Info Disclosure (App Store Data Safety / Policy transparency) */}
+        <div className="mt-4 border-t border-white/10 pt-4">
+          <button
+            type="button"
+            onClick={() => setShowPrivacy((v) => !v)}
+            className="flex w-full items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/[0.08] cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              <span>Privacy &amp; App Info</span>
+            </span>
+            <span className="text-[11px] text-slate-400">
+              {showPrivacy ? 'Hide' : 'View'}
+            </span>
+          </button>
+
+          {showPrivacy && (
+            <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] leading-relaxed text-slate-300 space-y-1.5">
+              <div className="font-semibold text-white">
+                Car Racing Test · <span className="text-slate-400 font-normal">com.carracingtest.app</span>
+              </div>
+              <p>
+                Game records, best lap times, and car preferences are saved locally on your device only.
+                This app does not request camera, microphone, contacts, SMS, or GPS location permissions.
+              </p>
+              <p>
+                Ads are served via Google AdMob, which may use your device Advertising ID and basic
+                diagnostics under Google&apos;s Privacy Policy and AdMob terms.
+              </p>
+            </div>
+          )}
+        </div>
+
         <button
           type="button"
           onClick={onClose}
@@ -652,6 +687,7 @@ interface FinishModalProps {
   totalRaceMs: number;
   isNewBestRace: boolean;
   showRewardedButton?: boolean;
+  rewardEarned?: boolean;
   onWatchRewardedAd?: () => void;
   onRaceAgain: () => void;
   onBackToMenu: () => void;
@@ -663,6 +699,7 @@ export const FinishModal: React.FC<FinishModalProps> = ({
   totalRaceMs,
   isNewBestRace,
   showRewardedButton = false,
+  rewardEarned = false,
   onWatchRewardedAd,
   onRaceAgain,
   onBackToMenu,
@@ -746,13 +783,19 @@ export const FinishModal: React.FC<FinishModalProps> = ({
         </div>
 
         {showRewardedButton && onWatchRewardedAd && (
-          <button
-            type="button"
-            onClick={onWatchRewardedAd}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/25 cursor-pointer"
-          >
-            <span>Watch Ad for Bonus Reward</span>
-          </button>
+          rewardEarned ? (
+            <div className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-300">
+              <span>Full Nitro Ready for Next Race!</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onWatchRewardedAd}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/25 cursor-pointer"
+            >
+              <span>Watch Ad: Full Nitro Next Race</span>
+            </button>
+          )
         )}
 
         <div className="mt-5 flex items-center gap-3">
