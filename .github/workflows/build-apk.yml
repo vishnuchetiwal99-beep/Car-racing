@@ -67,14 +67,43 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${SECRET_KEYSTORE_B64:-}" ] && [ -n "${SECRET_STORE_PASSWORD:-}" ] && [ -n "${SECRET_KEY_ALIAS:-}" ] && [ -n "${SECRET_KEY_PASSWORD:-}" ]; then
-            printf '%s' "$SECRET_KEYSTORE_B64" | base64 -d > ./release.keystore
+            CLEAN_B64="$(printf '%s' "$SECRET_KEYSTORE_B64" \
+              | sed '1s/^\xef\xbb\xbf//' \
+              | tr -d '[:space:]"'\''' \
+              | tr '_-' '/+')"
+            REM=$(( ${#CLEAN_B64} % 4 ))
+            if [ "$REM" -eq 2 ]; then
+              CLEAN_B64="${CLEAN_B64}=="
+            elif [ "$REM" -eq 3 ]; then
+              CLEAN_B64="${CLEAN_B64}="
+            fi
+
+            if [ -z "$CLEAN_B64" ] || [ "$REM" -eq 1 ] || ! printf '%s' "$CLEAN_B64" | base64 -d > ./release.keystore 2>/dev/null; then
+              echo "::error::RELEASE_KEYSTORE_BASE64 is invalid or corrupted (cleaned length: ${#CLEAN_B64}). Please re-create it with 'base64 -w 0 release.jks > release_base64.txt' and paste the FULL single-line text into GitHub Secret RELEASE_KEYSTORE_BASE64 (do not paste the filename or a partial copy)."
+              exit 1
+            fi
+
+            CLEAN_STORE_PASS="$(printf '%s' "$SECRET_STORE_PASSWORD" | tr -d '\r\n')"
+            CLEAN_KEY_ALIAS="$(printf '%s' "$SECRET_KEY_ALIAS" | tr -d '\r\n')"
+            CLEAN_KEY_PASS="$(printf '%s' "$SECRET_KEY_PASSWORD" | tr -d '\r\n')"
+
+            if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/keytool" ]; then
+              if ! "${JAVA_HOME}/bin/keytool" -list \
+                -keystore ./release.keystore \
+                -storepass "$CLEAN_STORE_PASS" \
+                -alias "$CLEAN_KEY_ALIAS" >/dev/null 2>&1; then
+                echo "::error::Decoded release.keystore could not be unlocked. Verify RELEASE_KEYSTORE_BASE64 is the full encoded .jks/.keystore file, RELEASE_KEYSTORE_PASSWORD matches your keystore password, and RELEASE_KEY_ALIAS matches your alias (e.g. releasekey)."
+                exit 1
+              fi
+            fi
+
             {
-              echo "SIGNING_STORE_PASSWORD=${SECRET_STORE_PASSWORD}"
-              echo "SIGNING_KEY_ALIAS=${SECRET_KEY_ALIAS}"
-              echo "SIGNING_KEY_PASSWORD=${SECRET_KEY_PASSWORD}"
+              echo "SIGNING_STORE_PASSWORD=${CLEAN_STORE_PASS}"
+              echo "SIGNING_KEY_ALIAS=${CLEAN_KEY_ALIAS}"
+              echo "SIGNING_KEY_PASSWORD=${CLEAN_KEY_PASS}"
             } >> "$GITHUB_ENV"
             echo "signing_mode=configured" >> "$GITHUB_OUTPUT"
-            echo "Prepared permanent release keystore from configured repository secrets."
+            echo "Prepared and verified permanent release keystore from configured repository secrets."
           else
             if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/keytool" ]; then
               echo "::error::keytool not found in configured JAVA_HOME (${JAVA_HOME:-<unset>})."
