@@ -210,7 +210,7 @@ export class RaceEngine {
 
     try {
       this.renderer = new THREE.WebGLRenderer({
-        antialias: !this.isSoftwareGl && !isMobileGpu,
+        antialias: !this.isSoftwareGl,
         powerPreference: isMobileGpu ? 'default' : 'high-performance',
         stencil: false,
       });
@@ -229,14 +229,12 @@ export class RaceEngine {
       this.isSoftwareGl
         ? 1
         : isMobileGpu
-        ? Math.min(window.devicePixelRatio || 1, 1.35)
+        ? Math.min(window.devicePixelRatio || 1, 1.75)
         : Math.min(window.devicePixelRatio || 1, 2)
     );
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = isMobileGpu
-      ? THREE.PCFShadowMap
-      : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.container.appendChild(this.renderer.domElement);
 
     this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost);
@@ -267,8 +265,12 @@ export class RaceEngine {
     const sun = new THREE.DirectionalLight(0xfff0d1, 2.35);
     sun.position.set(85, 130, 65);
     sun.castShadow = !this.isSoftwareGl;
-    sun.shadow.mapSize.width = isMobileGpu ? 1024 : 2048;
-    sun.shadow.mapSize.height = isMobileGpu ? 1024 : 2048;
+    const mobileShadowSize =
+      typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 4) >= 6
+        ? 2048
+        : 1024;
+    sun.shadow.mapSize.width = isMobileGpu ? mobileShadowSize : 2048;
+    sun.shadow.mapSize.height = isMobileGpu ? mobileShadowSize : 2048;
     sun.shadow.camera.near = 10;
     sun.shadow.camera.far = 310;
     const d = 52;
@@ -306,10 +308,10 @@ export class RaceEngine {
 
     // Build Procedural Textures, Track, Alpine Terrain, Forest & Obstacles
     const maxAniso = isMobileGpu
-      ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy())
+      ? Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
       : this.renderer.capabilities.getMaxAnisotropy();
     this.maxAniso = maxAniso;
-    this.textures = createProceduralTextures(maxAniso, isMobileGpu);
+    this.textures = createProceduralTextures(maxAniso, false);
     this.track = new AlpineTrack();
     this.heightAt = createTerrainHeightSampler(this.track);
     this.worldHandles = buildAlpineWorld(
@@ -1562,7 +1564,9 @@ export class RaceEngine {
       _currentLook.copy(_lookGoal);
     }
 
-    const targetFov = 62 + speedRatio * 12 + (pr.boostTimer > 0 ? 5 : 0);
+    const portraitFovBonus =
+      this.camera.aspect < 1.0 ? Math.min(18, (1.0 - this.camera.aspect) * 32) : 0;
+    const targetFov = 62 + portraitFovBonus + speedRatio * 12 + (pr.boostTimer > 0 ? 5 : 0);
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 7, dt);
       this.camera.updateProjectionMatrix();

@@ -136,9 +136,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
       {/* Top Row: Independently anchored so it can NEVER push bottom controls off-screen */}
       <div
         className={`pointer-events-none absolute top-0 left-0 right-0 flex items-start justify-between gap-2 sm:gap-4 ${
-          isHalfScreen
-            ? 'p-2.5 sm:p-4 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]'
-            : 'p-2.5 sm:p-5 [@media(max-height:520px)]:p-2 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]'
+          isHalfScreen ? 'p-2.5 sm:p-4' : 'hud-safe-top'
         }`}
       >
         {/* Top-Left: Position, Lap, Timers & Sarika Delta */}
@@ -216,9 +214,9 @@ export const RaceHud: React.FC<RaceHudProps> = ({
           </div>
         </div>
 
-        {/* Center-Top Callout Banner (transient race events) */}
+        {/* Center-Top Callout Banner (transient race events, hidden in tight row on short phones so top controls never collide) */}
         {hud.alertMessage && (
-          <div className="hidden sm:flex items-center rounded-lg border border-amber-400/40 bg-[#0d121c]/90 px-3.5 py-1.5 shadow-lg">
+          <div className="hidden lg:flex items-center rounded-lg border border-amber-400/40 bg-[#0d121c]/90 px-3.5 py-1.5 shadow-lg">
             <span className="font-display text-xs sm:text-sm font-bold tracking-wider text-amber-400">
               {hud.alertMessage}
             </span>
@@ -453,7 +451,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
               </div>
 
               {/* RPM Bar */}
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="mt-2 [@media(max-height:520px)]:mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                 <div
                   className="h-full transition-all duration-75"
                   style={{
@@ -469,7 +467,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
               </div>
 
               {/* Drift Boost Gauge */}
-              <div className="mt-1.5 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
+              <div className="mt-1.5 [@media(max-height:520px)]:mt-1 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
                 <span>
                   {hud.isBoosting
                     ? 'Nitro Boost'
@@ -540,7 +538,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
         );
 
         return (
-          <div className="pointer-events-none absolute bottom-0 left-0 right-0 flex items-end justify-between gap-2 sm:gap-4 p-2.5 sm:p-5 [@media(max-height:520px)]:px-3 [@media(max-height:520px)]:pb-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]">
+          <div className="pointer-events-none absolute bottom-0 left-0 right-0 flex items-end justify-between gap-2 sm:gap-4 hud-safe-bottom">
             {isRightSteering ? pedalsAndSpeedNode : steeringNode}
             {hintsNode}
             {isRightSteering ? steeringNode : pedalsAndSpeedNode}

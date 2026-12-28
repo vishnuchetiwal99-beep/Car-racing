@@ -73,14 +73,14 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
   onStartRace,
 }) => {
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-start p-3 sm:p-7 lg:p-9">
-      <div className="pointer-events-auto max-h-[calc(100%-1.5rem)] w-full max-w-[404px] overflow-y-auto touch-pan-y rounded-2xl border border-white/14 bg-[#0d121c]/90 p-4 sm:p-5 shadow-2xl">
+    <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-start menu-safe-pad">
+      <div className="pointer-events-auto max-h-full w-full max-w-[404px] [@media(max-height:520px)]:max-w-[390px] overflow-y-auto touch-pan-y rounded-2xl border border-white/14 bg-[#0d121c]/90 p-4 sm:p-5 [@media(max-height:520px)]:p-3 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium tracking-wide text-amber-400">
+            <p className="text-xs [@media(max-height:520px)]:text-[10px] font-medium tracking-wide text-amber-400">
               Sunny Alpine Valley · 3-Lap Circuit
             </p>
-            <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white text-balance sm:text-4xl">
+            <h1 className="font-display mt-1 [@media(max-height:520px)]:mt-0.5 text-2xl font-bold tracking-tight text-white text-balance sm:text-4xl [@media(max-height:520px)]:text-xl">
               Car Racing Test
             </h1>
           </div>
@@ -90,7 +90,7 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
               onClick={onOpenSettings}
               aria-label="Open Settings"
               title="Settings (Screen Layout & Steering)"
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/12 bg-white/5 text-slate-200 transition-colors hover:bg-white/12 cursor-pointer"
+              className="flex h-10 w-10 [@media(max-height:520px)]:h-8 [@media(max-height:520px)]:w-8 items-center justify-center rounded-lg border border-white/12 bg-white/5 text-slate-200 transition-colors hover:bg-white/12 cursor-pointer"
             >
               <Settings className="h-4 w-4 text-amber-400" />
             </button>
@@ -98,7 +98,7 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
               type="button"
               onClick={onToggleMute}
               aria-label={isMuted ? 'Unmute Audio' : 'Mute Audio'}
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/12 bg-white/5 text-slate-200 transition-colors hover:bg-white/12 cursor-pointer"
+              className="flex h-10 w-10 [@media(max-height:520px)]:h-8 [@media(max-height:520px)]:w-8 items-center justify-center rounded-lg border border-white/12 bg-white/5 text-slate-200 transition-colors hover:bg-white/12 cursor-pointer"
             >
               {isMuted ? (
                 <VolumeX className="h-4 w-4 text-slate-400" />
@@ -109,20 +109,20 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
           </div>
         </div>
 
-        <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
+        <p className="mt-2 [@media(max-height:520px)]:hidden text-xs sm:text-sm leading-relaxed text-slate-300">
           Carve through pine-lined switchbacks, dodge boulders and barriers, and out-drift{' '}
           <strong className="font-semibold text-red-400">Sarika</strong> to claim 1st place.
         </p>
 
-        {/* Phone Screen Layout Mode: Half Screen / Aada (Landscape) / Full Screen */}
-        <div className="mt-3.5 border-t border-white/10 pt-3">
-          <div className="flex items-center justify-between text-xs text-slate-300">
+        {/* Phone Screen Layout Mode: Aada (Landscape) / Full Screen */}
+        <div className="mt-3.5 [@media(max-height:520px)]:mt-2 border-t border-white/10 pt-3 [@media(max-height:520px)]:pt-2">
+          <div className="flex items-center justify-between text-xs [@media(max-height:520px)]:text-[10px] text-slate-300">
             <span className="font-medium text-slate-200">Phone Screen View</span>
-            <span className="text-[11px] text-amber-400">
+            <span className="text-[11px] [@media(max-height:520px)]:text-[10px] text-amber-400">
               {LAYOUT_OPTIONS.find((o) => o.id === records.screenLayout)?.sublabel}
             </span>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <div className="mt-2 [@media(max-height:520px)]:mt-1.5 grid grid-cols-2 gap-1.5">
             {LAYOUT_OPTIONS.filter((opt) => opt.id !== 'half-screen').map((opt) => {
               const active = records.screenLayout === opt.id;
               return (
@@ -130,7 +130,7 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => onSelectScreenLayout(opt.id)}
-                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center transition-colors cursor-pointer ${
+                  className={`flex flex-col [@media(max-height:520px)]:flex-row items-center justify-center gap-1 [@media(max-height:520px)]:gap-1.5 rounded-xl border px-2 py-2 [@media(max-height:520px)]:py-1 text-center transition-colors cursor-pointer ${
                     active
                       ? 'border-amber-400 bg-amber-500/18 text-white'
                       : 'border-white/12 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
@@ -138,12 +138,12 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
                 >
                   {opt.id === 'landscape' && (
                     <Smartphone
-                      className={`h-4 w-4 rotate-90 ${active ? 'text-amber-400' : 'text-slate-400'}`}
+                      className={`h-4 w-4 [@media(max-height:520px)]:h-3.5 [@media(max-height:520px)]:w-3.5 rotate-90 ${active ? 'text-amber-400' : 'text-slate-400'}`}
                     />
                   )}
                   {opt.id === 'fullscreen' && (
                     <Maximize2
-                      className={`h-4 w-4 ${active ? 'text-amber-400' : 'text-slate-400'}`}
+                      className={`h-4 w-4 [@media(max-height:520px)]:h-3.5 [@media(max-height:520px)]:w-3.5 ${active ? 'text-amber-400' : 'text-slate-400'}`}
                     />
                   )}
                   <span className="text-[11px] font-bold leading-tight">{opt.label}</span>
@@ -154,14 +154,14 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
         </div>
 
         {/* Supercar Model Selector */}
-        <div className="mt-3.5 border-t border-white/10 pt-3">
-          <div className="flex items-center justify-between text-xs text-slate-300">
+        <div className="mt-3.5 [@media(max-height:520px)]:mt-2 border-t border-white/10 pt-3 [@media(max-height:520px)]:pt-2">
+          <div className="flex items-center justify-between text-xs [@media(max-height:520px)]:text-[10px] text-slate-300">
             <span className="font-medium text-slate-200">Choose Supercar</span>
             <span className="text-slate-400">
               {SUPERCAR_MODELS.find((m) => m.id === records.carModelId)?.topSpeedKmhLabel}
             </span>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 [@media(max-height:520px)]:mt-1.5 grid grid-cols-2 gap-2 [@media(max-height:520px)]:gap-1.5">
             {SUPERCAR_MODELS.map((model) => {
               const active = model.id === records.carModelId;
               return (
@@ -169,16 +169,16 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
                   key={model.id}
                   type="button"
                   onClick={() => onSelectModel(model.id)}
-                  className={`rounded-lg border px-3 py-1.5 text-left transition-colors cursor-pointer ${
+                  className={`rounded-lg border px-3 py-1.5 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1 text-left transition-colors cursor-pointer ${
                     active
                       ? 'border-amber-400 bg-amber-500/16 text-white'
                       : 'border-white/12 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:bg-white/[0.08]'
                   }`}
                 >
-                  <div className="font-display text-xs font-bold tracking-wide truncate">
+                  <div className="font-display text-xs [@media(max-height:520px)]:text-[11px] font-bold tracking-wide truncate">
                     {model.name}
                   </div>
-                  <div className="mt-0.5 text-[10px] text-slate-400 truncate">
+                  <div className="mt-0.5 [@media(max-height:520px)]:hidden text-[10px] text-slate-400 truncate">
                     {model.archetype}
                   </div>
                 </button>
@@ -188,14 +188,14 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
         </div>
 
         {/* Paint Finish Selector */}
-        <div className="mt-3 border-t border-white/10 pt-3">
-          <div className="flex items-center justify-between text-xs text-slate-300">
+        <div className="mt-3 [@media(max-height:520px)]:mt-2 border-t border-white/10 pt-3 [@media(max-height:520px)]:pt-2">
+          <div className="flex items-center justify-between text-xs [@media(max-height:520px)]:text-[10px] text-slate-300">
             <span className="font-medium text-slate-200">Paint Finish</span>
             <span className="text-slate-400">
               {CAR_FINISHES.find((f) => f.id === records.carColorId)?.name}
             </span>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="mt-2 [@media(max-height:520px)]:mt-1.5 flex flex-wrap items-center gap-2 [@media(max-height:520px)]:gap-1.5">
             {CAR_FINISHES.map((finish) => {
               const active = finish.id === records.carColorId;
               return (
@@ -204,7 +204,7 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
                   type="button"
                   onClick={() => onSelectColor(finish.id)}
                   title={finish.name}
-                  className={`h-8 w-8 rounded-lg border-2 transition-transform cursor-pointer ${
+                  className={`h-8 w-8 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:w-6 rounded-lg border-2 transition-transform cursor-pointer ${
                     active
                       ? 'scale-110 border-white shadow-md'
                       : 'border-white/20 hover:scale-105'
@@ -217,7 +217,7 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
         </div>
 
         {/* Clean Unboxed Personal Records */}
-        <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-white/10 pt-3 text-xs text-slate-400 tabular-nums">
+        <div className="mt-3.5 [@media(max-height:520px)]:hidden flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-white/10 pt-3 text-xs text-slate-400 tabular-nums">
           <span>
             Best Race{' '}
             <strong className="font-semibold text-slate-200">
@@ -244,10 +244,10 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="mt-3 flex w-full items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-left transition-colors hover:border-amber-400/50 hover:bg-white/[0.08] cursor-pointer"
+          className="mt-3 [@media(max-height:520px)]:mt-2 flex w-full items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1.5 text-left transition-colors hover:border-amber-400/50 hover:bg-white/[0.08] cursor-pointer"
         >
-          <span className="flex items-center gap-2 text-xs text-slate-200">
-            <Smartphone className="h-4 w-4 text-amber-400" />
+          <span className="flex items-center gap-2 text-xs [@media(max-height:520px)]:text-[11px] text-slate-200">
+            <Smartphone className="h-4 w-4 [@media(max-height:520px)]:h-3.5 [@media(max-height:520px)]:w-3.5 text-amber-400" />
             <span>
               Steering:{' '}
               <strong className="font-semibold text-white">
@@ -256,11 +256,11 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
               </strong>
             </span>
           </span>
-          <span className="text-[11px] font-semibold text-amber-400">Settings</span>
+          <span className="text-[11px] [@media(max-height:520px)]:text-[10px] font-semibold text-amber-400">Settings</span>
         </button>
 
         {/* Controls Quick Reference */}
-        <div className="mt-2 hidden sm:block text-[11px] text-slate-400">
+        <div className="mt-2 hidden sm:block [@media(max-height:520px)]:hidden text-[11px] text-slate-400">
           Drive <strong className="text-slate-200">WASD / Arrows</strong> · Drift{' '}
           <strong className="text-amber-400">Space</strong> · Cam{' '}
           <strong className="text-slate-200">C</strong>
@@ -269,7 +269,7 @@ export const StartMenuOverlay: React.FC<StartMenuOverlayProps> = ({
         <button
           type="button"
           onClick={onStartRace}
-          className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap shrink-0 cursor-pointer"
+          className="mt-3.5 [@media(max-height:520px)]:mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3 [@media(max-height:520px)]:py-2 text-sm [@media(max-height:520px)]:text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Play className="h-4 w-4 fill-current" />
           <span>Start Race</span>
@@ -322,14 +322,14 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onQuitToMenu,
 }) => {
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4">
-      <div className="max-h-[calc(100%-1.5rem)] w-full max-w-sm overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
-        <h2 className="font-display text-2xl font-bold text-white">Race Paused</h2>
-        <p className="mt-1 text-xs text-slate-400">
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4 [@media(max-height:520px)]:p-2">
+      <div className="max-h-full w-full max-w-sm overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 [@media(max-height:520px)]:p-3.5 shadow-2xl">
+        <h2 className="font-display text-2xl [@media(max-height:520px)]:text-xl font-bold text-white">Race Paused</h2>
+        <p className="mt-1 [@media(max-height:520px)]:hidden text-xs text-slate-400">
           Sarika and the pack are waiting on the mountain pass.
         </p>
 
-        <div className="mt-5 flex flex-col gap-2.5">
+        <div className="mt-5 [@media(max-height:520px)]:mt-3 flex flex-col gap-2.5 [@media(max-height:520px)]:gap-2">
           <button
             type="button"
             onClick={onResume}
@@ -426,12 +426,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [showPrivacy, setShowPrivacy] = useState(false);
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-4">
-      <div className="max-h-[calc(100%-2rem)] w-full max-w-md overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-4 [@media(max-height:520px)]:p-2">
+      <div className="max-h-full w-full max-w-md overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 [@media(max-height:520px)]:p-3.5 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Settings className="h-5 w-5 text-amber-400" />
-            <h2 className="font-display text-xl font-bold text-white">Game Settings</h2>
+            <h2 className="font-display text-xl [@media(max-height:520px)]:text-lg font-bold text-white">Game Settings</h2>
           </div>
           <button
             type="button"
@@ -716,20 +716,20 @@ export const FinishModal: React.FC<FinishModalProps> = ({
     : `Finished #${player?.position} — Sarika P${sarika?.position}`;
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[calc(100%-1.5rem)] w-full max-w-md overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 shadow-2xl">
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 p-4 [@media(max-height:520px)]:p-2">
+      <div className="max-h-full w-full max-w-md overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-[#0d121c]/95 p-5 sm:p-6 [@media(max-height:520px)]:p-3.5 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             {wonFirst ? (
-              <Trophy className="h-6 w-6 text-amber-400" />
+              <Trophy className="h-6 w-6 [@media(max-height:520px)]:h-5 [@media(max-height:520px)]:w-5 text-amber-400" />
             ) : (
-              <Flag className="h-6 w-6 text-slate-300" />
+              <Flag className="h-6 w-6 [@media(max-height:520px)]:h-5 [@media(max-height:520px)]:w-5 text-slate-300" />
             )}
-            <h2 className="font-display text-2xl font-bold text-white">{headline}</h2>
+            <h2 className="font-display text-2xl [@media(max-height:520px)]:text-lg font-bold text-white">{headline}</h2>
           </div>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-300 tabular-nums">
+        <div className="mt-2 [@media(max-height:520px)]:mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-300 tabular-nums">
           <span>
             Total Time <strong className="text-white">{formatRaceTime(totalRaceMs)}</strong>
           </span>
@@ -746,11 +746,11 @@ export const FinishModal: React.FC<FinishModalProps> = ({
         </div>
 
         {/* Standings Table */}
-        <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+        <div className="mt-4 [@media(max-height:520px)]:mt-2.5 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
           {standings.map((r) => (
             <div
               key={r.id}
-              className={`flex items-center justify-between border-b border-white/8 px-4 py-2.5 text-sm last:border-b-0 ${
+              className={`flex items-center justify-between border-b border-white/8 px-4 py-2.5 [@media(max-height:520px)]:px-3 [@media(max-height:520px)]:py-1.5 text-sm [@media(max-height:520px)]:text-xs last:border-b-0 ${
                 r.isPlayer ? 'bg-amber-500/12' : ''
               }`}
             >
